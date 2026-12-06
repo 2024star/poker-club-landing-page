@@ -28,7 +28,7 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
  if(path==='/api/club'){
   if(!body){const {data,error}=await c.rpc('apc_portal_snapshot');check(error);return data}
   if(['join','reconfirm'].includes(body.action))throw Error('Radha reale aktivizohet pasi të verifikohet rrjeti i sallës.');
-  const {action,...payload}=body;if(['enqueue','confirm_presence'].includes(action)){const {data,error}=await c.rpc('apc_staff_queue',{p_action:action,p_data:payload});check(error);return data;}if(action==='profile')payload.phone=normalizePhone(payload.phone);
+  const {action,...payload}=body;if(['table','table_close','table_open'].includes(action)){const {data,error}=await c.rpc('apc_staff_table',{p_action:action==='table'?'create':action==='table_close'?'close':'open',p_data:payload});check(error);return data;}if(action==='seat_player'){const {data,error}=await c.rpc('apc_staff_seat',{p_entry_id:payload.entry_id,p_present:payload.present===true});check(error);return data;}if(['enqueue','confirm_presence'].includes(action)){const {data,error}=await c.rpc('apc_staff_queue',{p_action:action,p_data:payload});check(error);return data;}if(action==='profile')payload.phone=normalizePhone(payload.phone);
   const {data,error}=await c.rpc('apc_portal_action',{p_action:action,p_data:payload});check(error);return data;
  }
  if(path==='/api/document'){

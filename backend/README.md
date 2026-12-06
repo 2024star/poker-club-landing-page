@@ -37,6 +37,12 @@ To enable verified email/recovery later: configure SMTP, enable Confirm email an
 
 ## Floorman
 
-The floor role sees registered players' full name, alias, phone, linked GL ID, imported point balance and its timestamp, including players who do not opt into the public scorecard. Missing balances are null, not zero. Floor snapshots omit date of birth and document metadata; identity files remain owner/admin only. Floor cannot verify identity, link GL IDs, create tables, import balances, or grant staff roles.
+The floor role sees registered players' full name, alias, phone, linked GL ID, imported point balance and its timestamp, including players who do not opt into the public scorecard. Missing balances are null, not zero. Floor snapshots omit date of birth and document metadata; identity files remain owner/admin only. Floor cannot verify identity, link GL IDs, import balances, or grant staff roles. Floor may manage operational tables as described below.
 
 Floor/admin may append a verified registered player to a table queue after attesting that the player is physically in the hall. An active entry at any table prevents a second entry. Server timestamps determine queue position; no caller-supplied ordering or actor is accepted. After calling the player, staff can attest presence again before confirming seating, so the manual staff workflow works while player Wi-Fi validation is pending. Audit events record the staff actor and affected queue entry. This does not enable self-service Wi-Fi queue joining.
+
+## Direct seating and table lifecycle
+
+Floor/admin can seat the first waiting player, or an actively called player, with a physical-presence confirmation. The table and queue entry are locked in one transaction. The operation checks FIFO, verified profile, occupied seats and still-live reservations, then moves the existing entry to seated, records seated_at/seated_by and an audit event. This removes the player from the wait list while retaining the active table session. Double seating is rejected.
+
+Floor/admin can create, close and reopen tables through apc_staff_table. Creation requires a name/game and 2–10 seats, and prevents duplicate active names. Closing requires explicit confirmation; it finishes seated sessions and cancels pending/called entries at one server timestamp, records the operator, and marks the table inactive. No history is deleted. Reopening reuses the table configuration and starts with no restored old queue/session. Closed tables are listed only to staff. The original low-level admin table-creation RPC remains restricted, while the staff lifecycle RPC is authorized for both operational roles.
