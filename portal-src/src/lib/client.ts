@@ -1,12 +1,12 @@
 import {createClient,type SupabaseClient} from '@supabase/supabase-js';
-import {loginEmail,validateNewPassword} from './auth-rules';
+import {loginEmail,validateNewPassword,isStaffPortal,authStorageKey} from './auth-rules';
 import {normalizePhone} from '../server/rules';
 declare global{interface Window{APC_CONFIG?:{supabaseUrl:string;supabasePublicKey:string;registrationEnabled:boolean;documentsEnabled:boolean;emailRecoveryEnabled?:boolean}}}
 const config=()=>window.APC_CONFIG;
 function validPublicKey(key:string){if(key.startsWith('sb_publishable_'))return true;if(key.startsWith('sb_secret_'))return false;try{const payload=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return payload.role==='anon'}catch{return false}}
 export function configured(){const c=config();return !!c?.registrationEnabled&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.supabaseUrl)&&validPublicKey(c.supabasePublicKey)}
 let db:SupabaseClient|null=null;
-function client(){if(!configured())throw Error('Regjistrimi real po aktivizohet. Të dhënat personale nuk dërgohen ende.');return db??=createClient(config()!.supabaseUrl,config()!.supabasePublicKey,{auth:{storageKey:'apc.portal.auth.v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
+function client(){if(!configured())throw Error('Regjistrimi real po aktivizohet. Të dhënat personale nuk dërgohen ende.');return db??=createClient(config()!.supabaseUrl,config()!.supabasePublicKey,{auth:{storageKey:authStorageKey(location.pathname),persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
 function check(error:any){if(error){if(error.code==='23505')throw Error('Kjo llogari ose ID është e regjistruar tashmë.');if(error.code==='P0001')throw Error(error.message);if(error.status===429)throw Error('Shumë tentativa. Prit pak përpara se të provosh përsëri.');if(error.message?.includes('Invalid login'))throw Error('Emaili ose fjalëkalimi nuk është i saktë.');if(error.message?.includes('Email not confirmed'))throw Error('Konfirmo fillimisht emailin nga linku i dërguar.');throw Error('Veprimi nuk u krye. Provo sërish ose kontakto stafin.')}}
 async function authenticated(){const c=client();const {data,error}=await c.auth.getUser();if(error||!data.user)throw Error('Identifikohu me email dhe fjalëkalim për të vazhduar.');return data.user;}
 export async function portalRequest(path:string,body?:any):Promise<any>{
@@ -14,7 +14,7 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
  const c=client();
  if(path==='/api/auth'){
   if(body.action==='logout'){const {error}=await c.auth.signOut({scope:'local'});check(error);return {ok:true}}
-  if(body.action==='register'){
+  if(body.action==='register'){if(isStaffPortal(location.pathname))throw Error('Llogaritë e stafit caktohen nga administratori.');
    validateNewPassword(String(body.password||''));
    const {data,error}=await c.auth.signUp({email:body.email.trim(),password:body.password,options:{emailRedirectTo:location.origin+'/regjister/'}});check(error);
    return {ok:true,needsConfirmation:!data.session};
@@ -26,7 +26,7 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
  }
  await authenticated();
  if(path==='/api/club'){
-  if(!body){const {data,error}=await c.rpc('apc_portal_snapshot');check(error);return data}
+  if(!body){const {data,error}=await c.rpc(isStaffPortal(location.pathname)?'apc_staff_snapshot':'apc_portal_snapshot');check(error);return data}
   if(['join','reconfirm'].includes(body.action))throw Error('Radha reale aktivizohet pasi të verifikohet rrjeti i sallës.');
   const {action,...payload}=body;if(['table','table_close','table_open'].includes(action)){const {data,error}=await c.rpc('apc_staff_table',{p_action:action==='table'?'create':action==='table_close'?'close':'open',p_data:payload});check(error);return data;}if(action==='seat_player'){const {data,error}=await c.rpc('apc_staff_seat',{p_entry_id:payload.entry_id,p_present:payload.present===true});check(error);return data;}if(['enqueue','confirm_presence'].includes(action)){const {data,error}=await c.rpc('apc_staff_queue',{p_action:action,p_data:payload});check(error);return data;}if(action==='profile')payload.phone=normalizePhone(payload.phone);
   const {data,error}=await c.rpc('apc_portal_action',{p_action:action,p_data:payload});check(error);return data;
