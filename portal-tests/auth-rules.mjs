@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {validateNewPassword,loginEmail} from '../portal-src/src/lib/auth-rules.ts';
+assert.throws(()=>validateNewPassword('a'.repeat(5)));
+assert.doesNotThrow(()=>validateNewPassword('a'.repeat(6)));
+assert.doesNotThrow(()=>validateNewPassword('a'.repeat(12)));
+assert.throws(()=>validateNewPassword('a'.repeat(13)));
+assert.equal(loginEmail(' FLOORMAN '),'floorman@albpoker.club');
+assert.equal(loginEmail(' member@example.com '),'member@example.com');
+assert.equal(loginEmail('floorman-fake'),'floorman-fake');
+console.log('PASS: new password boundaries 5/6/12/13 and exact floorman login alias.');

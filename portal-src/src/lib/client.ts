@@ -1,4 +1,5 @@
 import {createClient,type SupabaseClient} from '@supabase/supabase-js';
+import {loginEmail,validateNewPassword} from './auth-rules';
 import {normalizePhone} from '../server/rules';
 declare global{interface Window{APC_CONFIG?:{supabaseUrl:string;supabasePublicKey:string;registrationEnabled:boolean;documentsEnabled:boolean;emailRecoveryEnabled?:boolean}}}
 const config=()=>window.APC_CONFIG;
@@ -14,13 +15,13 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
  if(path==='/api/auth'){
   if(body.action==='logout'){const {error}=await c.auth.signOut({scope:'local'});check(error);return {ok:true}}
   if(body.action==='register'){
-   if(String(body.password||'').length<12)throw Error('Përdor fjalëkalim me të paktën 12 karaktere.');
+   validateNewPassword(String(body.password||''));
    const {data,error}=await c.auth.signUp({email:body.email.trim(),password:body.password,options:{emailRedirectTo:location.origin+'/regjister/'}});check(error);
    return {ok:true,needsConfirmation:!data.session};
   }
-  if(body.action==='login'){const {error}=await c.auth.signInWithPassword({email:body.email.trim(),password:body.password});check(error);return {ok:true}}
+  if(body.action==='login'){const {error}=await c.auth.signInWithPassword({email:loginEmail(body.email),password:body.password});check(error);return {ok:true}}
   if(body.action==='reset'){if(!config()?.emailRecoveryEnabled)throw Error('Rikthimi me email aktivizohet në fazën e verifikimit. Për momentin kontakto stafin.');const {error}=await c.auth.resetPasswordForEmail(body.email.trim(),{redirectTo:location.origin+'/regjister/?recovery=1'});check(error);return {ok:true}}
-  if(body.action==='password'){if(String(body.password||'').length<12)throw Error('Përdor të paktën 12 karaktere.');await authenticated();const {error}=await c.auth.updateUser({password:body.password});check(error);await c.auth.signOut({scope:'others'});return {ok:true}}
+  if(body.action==='password'){validateNewPassword(String(body.password||''));await authenticated();const {error}=await c.auth.updateUser({password:body.password});check(error);await c.auth.signOut({scope:'others'});return {ok:true}}
   throw Error('Veprim i panjohur.');
  }
  await authenticated();
