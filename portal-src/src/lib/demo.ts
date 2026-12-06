@@ -9,7 +9,7 @@ export function createDemo(){
   balance:12450,points_as_of:now,tables,queue,
   board:[{id:'other',alias:'Lojtari 02',score:15800},{id:'demo-me',alias:'Lojtari 01',score:12450},{id:'third',alias:'Lojtari 03',score:9800},{id:'fourth',alias:'Lojtari 04',score:7200}],
   history:[{id:1,amount:450,note:'Ndryshim saldos · shembull',created_at:now},{id:2,amount:12000,note:'Saldo fillestare · shembull',created_at:now}],sessions:[],
-  players:[{id:'demo-me',full_name:'Lojtar demonstrimi',alias:'Lojtari 01',phone:'Numër shembull',verified:true,has_document:true,gl_id:'DEMO-001'}],gl_players:[{gl_id:'DEMO-001',nickname:'Lojtari 01',points:12450}],requests:[]};
+  players:[{id:'demo-me',full_name:'Lojtar demonstrimi',alias:'Lojtari 01',phone:'Numër shembull',verified:true,has_document:true,gl_id:'DEMO-001',points:12450,points_as_of:now}],gl_players:[{gl_id:'DEMO-001',nickname:'Lojtari 01',points:12450}],requests:[]};
 }
 export function demoAction(source:any,action:string,b:any,now=Date.now()){
  const d=structuredClone(source),stamp=new Date(now).toISOString();
@@ -29,7 +29,11 @@ export function demoAction(source:any,action:string,b:any,now=Date.now()){
  else if(action==='delete_request'){if(!d.requests.length)d.requests.push({id:id(),player_id:d.me.id,kind:'delete_account',status:'open'});}
  else{
   if(!staff)throw Error('Veprim vetëm për stafin.');
-  if(action==='table'){
+  if(action==='enqueue'){
+   const p=d.players.find((x:any)=>x.id===b.member_id);if(!b.present||!p?.verified)throw Error('Konfirmo praninë e lojtarit të verifikuar.');if(d.queue.some((q:any)=>q.player_id===p.id))throw Error('Lojtari është tashmë në radhë.');if(!d.tables.some((t:any)=>t.id===b.table_id))throw Error('Tavolina mungon.');d.queue.push({id:id(),player_id:p.id,table_id:b.table_id,alias:p.alias,status:'waiting',created_at:stamp,confirmed_at:stamp});
+  }else if(action==='confirm_presence'){
+   const e=d.queue.find((x:any)=>x.id===b.entry_id);if(!b.present||e?.status!=='called')throw Error('Konfirmo praninë për një thirrje aktive.');e.confirmed_at=stamp;
+  }else if(action==='table'){
    if(d.role!=='admin'||!b.name?.trim()||!b.game?.trim()||!Number.isInteger(Number(b.capacity))||Number(b.capacity)<2||Number(b.capacity)>10)throw Error('Plotëso tavolinën me 2–10 vende.');d.tables.push({id:id(),name:b.name,game:b.game,capacity:Number(b.capacity)});
   }else if(action==='verify'){
    if(d.role!=='admin')throw Error('Vetëm administrator.');const p=d.players.find((x:any)=>x.id===b.member_id);if(!p?.has_document)throw Error('Dokumenti mungon.');p.verified=b.verified;if(p.id===d.me.id)d.me.verified=b.verified;

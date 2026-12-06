@@ -27,7 +27,7 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
  if(path==='/api/club'){
   if(!body){const {data,error}=await c.rpc('apc_portal_snapshot');check(error);return data}
   if(['join','reconfirm'].includes(body.action))throw Error('Radha reale aktivizohet pasi të verifikohet rrjeti i sallës.');
-  const {action,...payload}=body;if(action==='profile')payload.phone=normalizePhone(payload.phone);
+  const {action,...payload}=body;if(['enqueue','confirm_presence'].includes(action)){const {data,error}=await c.rpc('apc_staff_queue',{p_action:action,p_data:payload});check(error);return data;}if(action==='profile')payload.phone=normalizePhone(payload.phone);
   const {data,error}=await c.rpc('apc_portal_action',{p_action:action,p_data:payload});check(error);return data;
  }
  if(path==='/api/document'){
