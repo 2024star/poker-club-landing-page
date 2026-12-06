@@ -1,0 +1,36 @@
+# APC Player Registry
+
+Public PWA: https://albpoker.club/regjister/ (GitHub Pages, this repository).
+Supabase project: APC Player Registry / reiylwsodqzjvyfosows / organization APC / Frankfurt.
+
+## Build and checks
+
+```
+npm ci --prefix portal-src
+npm run --prefix portal-src build
+node portal-tests/security.mjs
+node test-calendar.cjs
+node test-promo-unit.cjs
+```
+
+Commit both portal-src and generated regjister files. Keep existing landing page, calendar and promotions intact. The public config contains only the publishable key; never add service-role keys, passwords, real player details or documents to this repository.
+
+## Live backend
+
+Apply ordered migrations under supabase/migrations with the connected Supabase migration tool. Never edit migrations already applied to production. Deploy supabase/functions/apc-documents/index.ts as apc-documents with JWT verification enabled; its handler also validates the bearer token through Auth. All privileged credentials are provided by Supabase only inside the function runtime.
+
+All app tables have RLS and deny direct browser access. Authenticated invoker RPC facades derive the actor from auth.uid(); private functions perform authorization. Browser requests cannot set staff roles, mark identity verified, or set their own GL link. Administrators must be provisioned through a trusted management session using the UUID of the owner's actual registered account. No first-user auto-admin is implemented.
+
+Identity files live in the private apc-identities bucket (5 MB; JPEG/PNG/PDF); only the authenticated server function reads or writes them. Own documents and authorized administrator reviews are supported. The browser does not receive object keys or a public document URL. Service workers cache only public installation assets. Old document versions remain private until the operator defines and implements retention; account deletion currently creates a staff request, not automatic erasure. Decide retention and provide the club's full privacy notice before general member rollout.
+
+## Current phase
+
+Email/password sign-up and sign-in; profile/contact registration; private document upload/download. Email confirmation is disabled at the owner's request. Phone is a contact field, never an authentication factor, and remains unverified. Automatic email confirmation in Auth is a technical account flag and must not be treated as proof of email ownership. Passwords require at least 12 characters. Password recovery email is disabled in the UI until SMTP is configured. No staff account has been auto-assigned.
+
+Hall-Wi-Fi queue joining/reconfirmation, phone/email verification, OCR, push notifications and GL synchronization are not active. Queue requests fail closed. Scorecard contains no fabricated production balances; demo data is separate and never persisted.
+
+Auth Site URL: https://albpoker.club/regjister/
+Allowed redirects: https://albpoker.club/regjister/**
+CORS document origins: https://albpoker.club and https://www.albpoker.club.
+
+To enable verified email/recovery later: configure SMTP, enable Confirm email and email recovery config, and test delivery before enabling the feature. Auth checks should continue to distinguish email/phone ownership from staff document verification.

@@ -1,0 +1,3 @@
+[functions.apc-documents]
+verify_jwt = true
+# The function also validates the user explicitly with auth.getUser.

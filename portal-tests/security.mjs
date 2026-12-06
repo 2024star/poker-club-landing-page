@@ -1,0 +1,25 @@
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const {PGlite}=await import(process.env.PGLITE_PACKAGE||'../portal-src/node_modules/@electric-sql/pglite/dist/index.js');
+const db=new PGlite();
+await db.exec(`create role anon;create role authenticated;create role service_role;create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit int,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);create schema auth;create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('email','test@example.invalid')$$;grant usage on schema auth to authenticated;grant execute on function auth.uid(),auth.jwt() to authenticated;`);
+const first=process.argv[2]||'backend/supabase/migrations/20261206203027_apc_registry_schema.sql';const second=process.argv[3]||'backend/supabase/migrations/20261206203046_apc_portal_access.sql';
+await db.exec(await readFile(first,'utf8'));await db.exec(await readFile(second,'utf8'));
+const a='00000000-0000-4000-8000-000000000001',b='00000000-0000-4000-8000-000000000002';
+const profile=(name)=>({full_name:name,alias:name,phone:'+355691234567',dob:'1990-01-01',doc_type:'id',ranking_consent:false});
+async function as(id){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated')}
+const action=async(action,data)=>(await db.query('select public.apc_portal_action($1,$2::jsonb) as d',[action,JSON.stringify(data)])).rows[0].d;
+const snapshot=async()=>(await db.query('select public.apc_portal_snapshot() as d')).rows[0].d;
+await as(a);await action('profile',{...profile('One'),id:b,verified:true,phone_verified:true,role:'admin'});let s=await snapshot();assert.equal(s.me.id,a);assert.equal(s.me.verified,false);assert.equal(s.me.phone_verified,false);assert.equal(s.role,null);
+await as(b);await action('profile',profile('Two'));s=await snapshot();assert.equal(s.me.full_name,'Two');assert.deepEqual(s.players,[]);assert.ok(!JSON.stringify(s).includes('One'));assert.deepEqual(s.board,[]);
+await assert.rejects(()=>db.query('select * from public.apc_members'));
+await assert.rejects(()=>db.query('select public.apc_snapshot($1)',[a]));
+await assert.rejects(()=>db.query('select apc_private.apc_action($1,$2,$3::jsonb)',[a,'verify',JSON.stringify({member_id:a,verified:true})]));
+await assert.rejects(()=>action('verify',{member_id:b,verified:true}));
+await assert.rejects(()=>action('join',{table_id:a}));
+await assert.rejects(()=>action('document',{key:b+'/forged.jpg'}));
+await assert.rejects(()=>action('profile',{...profile('Two'),dob:'2020-01-01'}));assert.equal((await snapshot()).me.dob,'1990-01-01');
+await action('profile',{...profile('Two edited'),phone:'+355681234567'});assert.equal((await snapshot()).me.phone_verified,false);
+await db.exec('reset role');const exposed=(await db.query("select count(*)::int as n from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'apc_%' and p.prosecdef")).rows[0].n;assert.equal(exposed,0);
+await db.exec('set role anon');await assert.rejects(()=>snapshot());await db.exec('reset role');
+console.log('PASS: real PostgreSQL portal policies isolate accounts, block direct/internal RPC and document access, reject privilege/actor spoofing, enforce adult profiles and unverified phone, and expose no SECURITY DEFINER functions.');await db.close();

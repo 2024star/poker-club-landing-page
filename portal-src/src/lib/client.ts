@@ -1,0 +1,46 @@
+import {createClient,type SupabaseClient} from '@supabase/supabase-js';
+import {normalizePhone} from '../server/rules';
+declare global{interface Window{APC_CONFIG?:{supabaseUrl:string;supabasePublicKey:string;registrationEnabled:boolean;documentsEnabled:boolean;emailRecoveryEnabled?:boolean}}}
+const config=()=>window.APC_CONFIG;
+function validPublicKey(key:string){if(key.startsWith('sb_publishable_'))return true;if(key.startsWith('sb_secret_'))return false;try{const payload=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return payload.role==='anon'}catch{return false}}
+export function configured(){const c=config();return !!c?.registrationEnabled&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.supabaseUrl)&&validPublicKey(c.supabasePublicKey)}
+let db:SupabaseClient|null=null;
+function client(){if(!configured())throw Error('Regjistrimi real po aktivizohet. Të dhënat personale nuk dërgohen ende.');return db??=createClient(config()!.supabaseUrl,config()!.supabasePublicKey,{auth:{storageKey:'apc.portal.auth.v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
+function check(error:any){if(error){if(error.code==='23505')throw Error('Kjo llogari ose ID është e regjistruar tashmë.');if(error.code==='P0001')throw Error(error.message);if(error.status===429)throw Error('Shumë tentativa. Prit pak përpara se të provosh përsëri.');if(error.message?.includes('Invalid login'))throw Error('Emaili ose fjalëkalimi nuk është i saktë.');if(error.message?.includes('Email not confirmed'))throw Error('Konfirmo fillimisht emailin nga linku i dërguar.');throw Error('Veprimi nuk u krye. Provo sërish ose kontakto stafin.')}}
+async function authenticated(){const c=client();const {data,error}=await c.auth.getUser();if(error||!data.user)throw Error('Identifikohu me email dhe fjalëkalim për të vazhduar.');return data.user;}
+export async function portalRequest(path:string,body?:any):Promise<any>{
+ if(path==='/api/config')return {liveReady:configured(),authMode:'password',emailRecoveryReady:!!config()?.emailRecoveryEnabled,documentsReady:!!config()?.documentsEnabled,networkConfigured:false,ocrReady:false,pushReady:false,version:'1.1.0'};
+ const c=client();
+ if(path==='/api/auth'){
+  if(body.action==='logout'){const {error}=await c.auth.signOut({scope:'local'});check(error);return {ok:true}}
+  if(body.action==='register'){
+   if(String(body.password||'').length<12)throw Error('Përdor fjalëkalim me të paktën 12 karaktere.');
+   const {data,error}=await c.auth.signUp({email:body.email.trim(),password:body.password,options:{emailRedirectTo:location.origin+'/regjister/'}});check(error);
+   return {ok:true,needsConfirmation:!data.session};
+  }
+  if(body.action==='login'){const {error}=await c.auth.signInWithPassword({email:body.email.trim(),password:body.password});check(error);return {ok:true}}
+  if(body.action==='reset'){if(!config()?.emailRecoveryEnabled)throw Error('Rikthimi me email aktivizohet në fazën e verifikimit. Për momentin kontakto stafin.');const {error}=await c.auth.resetPasswordForEmail(body.email.trim(),{redirectTo:location.origin+'/regjister/?recovery=1'});check(error);return {ok:true}}
+  if(body.action==='password'){if(String(body.password||'').length<12)throw Error('Përdor të paktën 12 karaktere.');await authenticated();const {error}=await c.auth.updateUser({password:body.password});check(error);await c.auth.signOut({scope:'others'});return {ok:true}}
+  throw Error('Veprim i panjohur.');
+ }
+ await authenticated();
+ if(path==='/api/club'){
+  if(!body){const {data,error}=await c.rpc('apc_portal_snapshot');check(error);return data}
+  if(['join','reconfirm'].includes(body.action))throw Error('Radha reale aktivizohet pasi të verifikohet rrjeti i sallës.');
+  const {action,...payload}=body;if(action==='profile')payload.phone=normalizePhone(payload.phone);
+  const {data,error}=await c.rpc('apc_portal_action',{p_action:action,p_data:payload});check(error);return data;
+ }
+ if(path==='/api/document'){
+  if(!config()?.documentsEnabled)throw Error('Ngarkimi privat i dokumenteve po aktivizohet.');
+  const {data,error}=await c.functions.invoke('apc-documents',{body});if(error){try{const result=await error.context?.json();if(result?.error)throw Error(result.error)}catch(e:any){if(e?.message&&!e.message.includes('JSON'))throw e}throw Error('Dokumenti nuk u ngarkua. Provo përsëri.')}if(data?.error)throw Error(data.error);return data;
+ }
+ if(path==='/api/network')return {configured:false,allowed:false,observedIP:null,notice:'Kontrolli i rrjetit aktivizohet në fazën e radhës.'};
+ throw Error('Veprim i panjohur.');
+}
+export async function documentBlob(memberId?:string){
+ const c=client();await authenticated();const {data}=await c.auth.getSession();
+ const response=await fetch(config()!.supabaseUrl+'/functions/v1/apc-documents',{method:'POST',headers:{Authorization:'Bearer '+data.session!.access_token,apikey:config()!.supabasePublicKey,'Content-Type':'application/json'},body:JSON.stringify({action:'download',member_id:memberId})});
+ if(!response.ok){const result=await response.json().catch(()=>({}));throw Error(result.error||'Dokumenti nuk u hap.');}
+ const file=await response.blob();if(!['image/jpeg','image/png','application/pdf'].includes(file.type))throw Error('Formati i dokumentit nuk pranohet.');return file;
+}
+export function watchAuth(callback:()=>void){if(!configured())return()=>{};const {data}=client().auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')window.dispatchEvent(new Event('apc-password-recovery'));setTimeout(callback,0)});return()=>data.subscription.unsubscribe()}
