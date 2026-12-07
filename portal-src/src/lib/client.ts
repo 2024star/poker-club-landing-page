@@ -10,7 +10,7 @@ function client(){if(!configured())throw Error('Regjistrimi real po aktivizohet.
 function check(error:any){if(error){if(error.code==='23505')throw Error('Kjo llogari ose ID është e regjistruar tashmë.');if(error.code==='P0001')throw Error(error.message);if(error.status===429)throw Error('Shumë tentativa. Prit pak përpara se të provosh përsëri.');if(error.message?.includes('Invalid login'))throw Error('Emaili ose fjalëkalimi nuk është i saktë.');if(error.message?.includes('Email not confirmed'))throw Error('Konfirmo fillimisht emailin nga linku i dërguar.');throw Error('Veprimi nuk u krye. Provo sërish ose kontakto stafin.')}}
 async function authenticated(){const c=client();const {data,error}=await c.auth.getUser();if(error||!data.user)throw Error('Identifikohu me email dhe fjalëkalim për të vazhduar.');return data.user;}
 export async function portalRequest(path:string,body?:any):Promise<any>{
- if(path==='/api/config')return {liveReady:configured(),authMode:'password',emailRecoveryReady:!!config()?.emailRecoveryEnabled,documentsReady:!!config()?.documentsEnabled,networkConfigured:false,ocrReady:false,pushReady:false,version:'1.1.0'};
+ if(path==='/api/config')return {liveReady:configured(),authMode:'password',emailRecoveryReady:!!config()?.emailRecoveryEnabled,documentsReady:!!config()?.documentsEnabled,networkConfigured:false,ocrReady:false,pushReady:false,inAppAlertsReady:true,version:'1.2.0'};
  const c=client();
  if(path==='/api/auth'){
   if(body.action==='logout'){const {error}=await c.auth.signOut({scope:'local'});check(error);return {ok:true}}
@@ -25,10 +25,12 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
   throw Error('Veprim i panjohur.');
  }
  await authenticated();
+ if(path==='/api/activity'){const {data,error}=await c.rpc('apc_activity',{p_from:body.from,p_to:body.to,p_before:body.before??null,p_search:body.search||'',p_limit:50});check(error);return data;}
+ if(path==='/api/report'){const {data,error}=await c.rpc('apc_operations_report',{p_from:body.from,p_to:body.to});check(error);return data;}
  if(path==='/api/club'){
   if(!body){const {data,error}=await c.rpc(isStaffPortal(location.pathname)?'apc_staff_snapshot':'apc_portal_snapshot');check(error);return data}
   if(['join','reconfirm'].includes(body.action))throw Error('Radha reale aktivizohet pasi të verifikohet rrjeti i sallës.');
-  const {action,...payload}=body;if(['table','table_close','table_open'].includes(action)){const {data,error}=await c.rpc('apc_staff_table',{p_action:action==='table'?'create':action==='table_close'?'close':'open',p_data:payload});check(error);return data;}if(action==='seat_player'){const {data,error}=await c.rpc('apc_staff_seat',{p_entry_id:payload.entry_id,p_present:payload.present===true});check(error);return data;}if(['enqueue','confirm_presence'].includes(action)){const {data,error}=await c.rpc('apc_staff_queue',{p_action:action,p_data:payload});check(error);return data;}if(action==='profile')payload.phone=normalizePhone(payload.phone);
+  const {action,...payload}=body;if(action==='transfer'){const {data,error}=await c.rpc('apc_transfer_player',{p_entry_id:payload.entry_id,p_target_id:payload.target_id,p_present:payload.present===true});check(error);return data;}if(['table','table_close','table_open'].includes(action)){const {data,error}=await c.rpc('apc_staff_table',{p_action:action==='table'?'create':action==='table_close'?'close':'open',p_data:payload});check(error);return data;}if(action==='seat_player'){const {data,error}=await c.rpc('apc_staff_seat',{p_entry_id:payload.entry_id,p_present:payload.present===true});check(error);return data;}if(['enqueue','confirm_presence'].includes(action)){const {data,error}=await c.rpc('apc_staff_queue',{p_action:action,p_data:payload});check(error);return data;}if(action==='profile')payload.phone=normalizePhone(payload.phone);
   const {data,error}=await c.rpc('apc_portal_action',{p_action:action,p_data:payload});check(error);return data;
  }
  if(path==='/api/document'){
