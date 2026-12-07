@@ -9,7 +9,7 @@ Deno.serve(async(req:Request)=>{
  if(!allowedOrigins.has(origin))return json({error:'Origjinë e pavlefshme.'},403,h);
  const url=Deno.env.get('SUPABASE_URL')!,anon=Deno.env.get('SUPABASE_ANON_KEY')!,service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
  const token=req.headers.get('Authorization')?.replace(/^Bearer\s+/i,'');if(!token)return json({error:'Identifikohu për të vazhduar.'},401,h);
- const authClient=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
+ const authClient=createClient(url,anon,{global:{headers:{Authorization:'Bearer '+token}},auth:{persistSession:false,autoRefreshToken:false}});
  const {data:identity,error:authError}=await authClient.auth.getUser(token);if(authError||!identity.user)return json({error:'Identifikimi ka skaduar. Hyr përsëri.'},401,h);
  const actor=identity.user.id;const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  try{
@@ -34,7 +34,7 @@ Deno.serve(async(req:Request)=>{
   }
   const body=await req.json();if(body.action!=='download')return json({error:'Veprim i panjohur.'},400,h);
   const member=body.member_id||actor;if(!/^[0-9a-f-]{36}$/i.test(member))return json({error:'ID e pavlefshme.'},400,h);
-  const {data:key,error:keyError}=await db.rpc('apc_document_key',{p_actor:actor,p_member:member});
+  const {data:key,error:keyError}=member!==actor?await db.rpc('apc_redeem_document_ticket',{p_actor:actor,p_member:member,p_ticket:body.ticket||null}):await db.rpc('apc_document_key',{p_actor:actor,p_member:member});
   if(keyError)return json({error:'Nuk ke akses te ky dokument.'},403,h);if(!key)return json({error:'Dokumenti mungon.'},404,h);
   const {data:file,error:downloadError}=await db.storage.from('apc-identities').download(key);
   if(downloadError||!file)return json({error:'Dokumenti nuk u hap.'},404,h);

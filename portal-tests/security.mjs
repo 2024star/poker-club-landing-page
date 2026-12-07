@@ -34,13 +34,13 @@ await as(floor);s=await snapshot();const seen=s.players.find(p=>p.id===a);assert
 await assert.rejects(()=>db.query('select public.apc_document_key($1,$2)',[floor,a]));
 await assert.rejects(()=>action('verify',{member_id:b,verified:true}));await assert.rejects(()=>action('table',{name:'Forbidden',game:'Test',capacity:2}));await assert.rejects(()=>action('link_gl',{member_id:b,gl_id:'TEST-001'}));
 await assert.rejects(()=>staffQueue('enqueue',{member_id:a,table_id:table,present:false}));
-await assert.rejects(()=>staffQueue('enqueue',{member_id:b,table_id:table,present:true}));
+const pending=await staffQueue('enqueue',{member_id:b,table_id:table,present:true});assert.ok(pending.entry_id);await action('remove',{entry_id:pending.entry_id});
 const added=await staffQueue('enqueue',{member_id:a,table_id:table,present:true,actor:a,created_at:'2000-01-01'});assert.ok(added.entry_id);
 await assert.rejects(()=>staffQueue('enqueue',{member_id:a,table_id:table,present:true}));
 await action('call',{entry_id:added.entry_id});await assert.rejects(()=>action('seat',{entry_id:added.entry_id}));
 await staffQueue('confirm_presence',{entry_id:added.entry_id,present:true});await action('seat',{entry_id:added.entry_id});assert.equal((await snapshot()).queue.find(q=>q.id===added.entry_id).status,'seated');
 await assert.rejects(()=>staffQueue('enqueue',{member_id:a,table_id:table,present:true}));await action('finish',{entry_id:added.entry_id});
-await db.exec('reset role');assert.equal((await db.query("select count(*)::int as n from public.apc_audit where actor=$1 and action in ('staff_enqueued_player','staff_presence_confirmed')",[floor])).rows[0].n,2);
+await db.exec('reset role');assert.equal((await db.query("select count(*)::int as n from public.apc_audit where actor=$1 and action in ('staff_enqueued_player','staff_presence_confirmed')",[floor])).rows[0].n,3);
 // Direct seating frees the wait list; table close finishes sessions and clears all active entries.
 const manage=async(action,data)=>(await db.query('select public.apc_staff_table($1,$2::jsonb) as d',[action,JSON.stringify(data)])).rows[0].d;
 const seat=async(id,present=true)=>(await db.query('select public.apc_staff_seat($1,$2) as d',[id,present])).rows[0].d;
@@ -67,5 +67,5 @@ const next=(await staffQueue('enqueue',{member_id:a,table_id:room,present:true})
 await db.exec('reset role');const recorded=(await db.query('select status,seated_by,ended_by,seated_at,ended_at from public.apc_entries where id=$1',[firstEntry])).rows[0];assert.equal(recorded.seated_by,floor);assert.equal(recorded.ended_by,floor);assert.ok(recorded.seated_at&&recorded.ended_at);
 await as(a);await assert.rejects(()=>db.query('select public.apc_staff_snapshot()'));await as(floor);assert.equal((await db.query('select public.apc_staff_snapshot() as s')).rows[0].s.role,'floor');await db.exec('reset role');
 console.log('PASS: direct floor seating enforces presence/FIFO/capacity/one-time transition; floor creates/closes/reopens tables; closure ends hours and cancels pending entries while preserving history and actor.');
-console.log('PASS: floor sees contacts and zero-point balance, cannot access documents/admin operations, attests physical presence, cannot duplicate queue or seated players, and completes call/seat/finish with audited actor.');
+console.log('PASS: floor sees contacts and zero-point balance, cannot bypass document authorization or admin operations, attests physical presence, cannot duplicate queue or seated players, and completes call/seat/finish with audited actor.');
 console.log('PASS: real PostgreSQL portal policies isolate accounts, block direct/internal RPC and document access, reject privilege/actor spoofing, enforce adult profiles and unverified phone, and expose no SECURITY DEFINER functions.');await db.close();

@@ -10,3 +10,7 @@ export const actionNames:Record<string,string>={queue_added:'U shtua në radhë'
 Object.assign(actionNames,{shift_opened:'Hapi turnin',shift_joined:'U bashkua në turn',shift_left:'Përfundoi pjesëmarrjen',shift_closed:'Mbylli turnin',staff_account_created:'Krijoi llogari floormani'});
 
 Object.assign(actionNames,{identity_started:'Nisi verifikimin e identitetit',identity_result:'Rezultat i verifikimit',identity_reviewed:'Shqyrtoi identitetin'});
+
+Object.assign(actionNames,{identity_manual_verified:'Kontrolloi identitetin e lojtarit'});
+
+Object.assign(actionNames,{identity_document_opened:'Hapi dokumentin për verifikim'});

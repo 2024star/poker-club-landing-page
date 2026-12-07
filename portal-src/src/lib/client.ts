@@ -26,6 +26,7 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
   throw Error('Veprim i panjohur.');
  }
  await authenticated();
+ if(path==='/api/verification-profile'){const {data,error}=await c.rpc('apc_staff_verification_access',{p_member:body.member_id});check(error);return data;}
  if(path==='/api/identity'){const {data,error}=await c.functions.invoke('apc-identity',{body});if(error){const result=await error.context?.json().catch(()=>({}));throw Error(result?.error||'Verifikimi nuk u hap.')}return data;}
  if(path==='/api/identity-status'){const {data,error}=await c.rpc('apc_identity_status');check(error);return data;}
  if(path==='/api/identity-reviews'){const {data,error}=await c.rpc('apc_identity_reviews');check(error);return data;}
@@ -37,8 +38,8 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
  if(path==='/api/report'){const {data,error}=await c.rpc('apc_operations_report',{p_from:body.from,p_to:body.to});check(error);return data;}
  if(path==='/api/club'){
   if(!body){const {data,error}=await c.rpc(isStaffPortal(location.pathname)?'apc_staff_snapshot':'apc_portal_snapshot');check(error);return data}
-  if(['join','reconfirm'].includes(body.action))throw Error('Radha reale aktivizohet pasi të verifikohet rrjeti i sallës.');
-  const {action,...payload}=body;if(action==='transfer'){const {data,error}=await c.rpc('apc_transfer_player',{p_entry_id:payload.entry_id,p_target_id:payload.target_id,p_present:payload.present===true});check(error);return data;}if(['table','table_close','table_open'].includes(action)){const {data,error}=await c.rpc('apc_staff_table',{p_action:action==='table'?'create':action==='table_close'?'close':'open',p_data:payload});check(error);return data;}if(action==='seat_player'){const {data,error}=await c.rpc('apc_staff_seat',{p_entry_id:payload.entry_id,p_present:payload.present===true});check(error);return data;}if(['enqueue','confirm_presence'].includes(action)){const {data,error}=await c.rpc('apc_staff_queue',{p_action:action,p_data:payload});check(error);return data;}if(action==='profile')payload.phone=normalizePhone(payload.phone);
+
+  const {action,...payload}=body;if(action==='manual_verify'){const {data,error}=await c.rpc('apc_manual_verify',{p_member:payload.member_id,p_verified:payload.verified,p_checked:payload.checked===true,p_reason:payload.reason});check(error);return data;}if(action==='transfer'){const {data,error}=await c.rpc('apc_transfer_player',{p_entry_id:payload.entry_id,p_target_id:payload.target_id,p_present:payload.present===true});check(error);return data;}if(['table','table_close','table_open'].includes(action)){const {data,error}=await c.rpc('apc_staff_table',{p_action:action==='table'?'create':action==='table_close'?'close':'open',p_data:payload});check(error);return data;}if(action==='seat_player'){const {data,error}=await c.rpc('apc_staff_seat',{p_entry_id:payload.entry_id,p_present:payload.present===true});check(error);return data;}if(['enqueue','confirm_presence'].includes(action)){const {data,error}=await c.rpc('apc_staff_queue',{p_action:action,p_data:payload});check(error);return data;}if(action==='profile')payload.phone=normalizePhone(payload.phone);
   const {data,error}=await c.rpc('apc_portal_action',{p_action:action,p_data:payload});check(error);return data;
  }
  if(path==='/api/document'){
@@ -49,8 +50,8 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
  throw Error('Veprim i panjohur.');
 }
 export async function documentBlob(memberId?:string){
- const c=client();await authenticated();const {data}=await c.auth.getSession();
- const response=await fetch(config()!.supabaseUrl+'/functions/v1/apc-documents',{method:'POST',headers:{Authorization:'Bearer '+data.session!.access_token,apikey:config()!.supabasePublicKey,'Content-Type':'application/json'},body:JSON.stringify({action:'download',member_id:memberId})});
+ const c=client();const actor=await authenticated();let ticket:string|undefined;if(memberId&&memberId!==actor.id){const result=await c.rpc('apc_staff_document_ticket',{p_member:memberId});check(result.error);ticket=result.data;}const {data}=await c.auth.getSession();
+ const response=await fetch(config()!.supabaseUrl+'/functions/v1/apc-documents',{method:'POST',headers:{Authorization:'Bearer '+data.session!.access_token,apikey:config()!.supabasePublicKey,'Content-Type':'application/json'},body:JSON.stringify({action:'download',member_id:memberId,ticket})});
  if(!response.ok){const result=await response.json().catch(()=>({}));throw Error(result.error||'Dokumenti nuk u hap.');}
  const file=await response.blob();if(!['image/jpeg','image/png','application/pdf'].includes(file.type))throw Error('Formati i dokumentit nuk pranohet.');return file;
 }
