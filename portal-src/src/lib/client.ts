@@ -41,7 +41,7 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
   if(!config()?.documentsEnabled)throw Error('Ngarkimi privat i dokumenteve po aktivizohet.');
   const {data,error}=await c.functions.invoke('apc-documents',{body});if(error){try{const result=await error.context?.json();if(result?.error)throw Error(result.error)}catch(e:any){if(e?.message&&!e.message.includes('JSON'))throw e}throw Error('Dokumenti nuk u ngarkua. Provo përsëri.')}if(data?.error)throw Error(data.error);return data;
  }
- if(path==='/api/network')return {configured:false,allowed:false,observedIP:null,notice:'Kontrolli i rrjetit aktivizohet në fazën e radhës.'};
+ if(path==='/api/network'){const {data,error}=await c.rpc('apc_network_status');check(error);return data;}
  throw Error('Veprim i panjohur.');
 }
 export async function documentBlob(memberId?:string){

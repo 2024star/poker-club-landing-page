@@ -1,0 +1,2 @@
+// Remove room data immediately on failed refresh/offline or after a 10-second freshness lease.
+export function hideRoom(data:any){if(!data)return data;return {...data,tables:[],closed_tables:[],queue:[],players:[],gl_players:[],requests:[],staff_summary:null,sessions:(data.sessions||[]).filter((s:any)=>s.ended_at),network:{...data.network,allowed:false,notice:'Lidhu me Wi-Fi të APC për të parë tavolinat, radhën dhe lojtarët.'}}}
