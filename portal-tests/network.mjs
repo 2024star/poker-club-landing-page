@@ -4,6 +4,7 @@ await db.exec(`create role anon;create role authenticated;create role service_ro
 for(const f of (await readdir('backend/supabase/migrations')).sort())await db.exec(await readFile('backend/supabase/migrations/'+f,'utf8'));
 const floor='20000000-0000-4000-8000-000000000001',player='20000000-0000-4000-8000-000000000002',admin='20000000-0000-4000-8000-000000000003';
 await db.query("insert into public.apc_staff(user_id,role) values($1,'floor'),($2,'admin')",[floor,admin]);await db.query("insert into public.apc_members(id,full_name,alias,phone,dob,doc_type,verified) values($1,'Network Player','PrivateAlias','+355690000000','1990-01-01','id',true)",[player]);
+await db.exec('update public.apc_members set phone_verified=true');
 async function as(id,headers={}){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.query("select set_config('request.headers',$1,false)",[JSON.stringify(headers)]);await db.exec('set role authenticated')}
 const rpc=async(sql,args=[])=>(await db.query(sql,args)).rows[0].d;
 await as(floor);const table=(await rpc("select public.apc_staff_table('create','{\"name\":\"Private table\",\"game\":\"NLH\",\"capacity\":8}') d")).table_id;

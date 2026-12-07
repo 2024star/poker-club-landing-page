@@ -14,3 +14,5 @@ Object.assign(actionNames,{identity_started:'Nisi verifikimin e identitetit',ide
 Object.assign(actionNames,{identity_manual_verified:'Kontrolloi identitetin e lojtarit'});
 
 Object.assign(actionNames,{identity_document_opened:'Hapi dokumentin për verifikim'});
+
+Object.assign(actionNames,{queue_phone_required:'Liroi radhën: kërkohet verifikimi i telefonit'});

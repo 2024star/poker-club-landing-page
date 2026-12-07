@@ -5,11 +5,11 @@ export function createDemo(){
  for(let i=0;i<5;i++)queue.push({id:'s'+i,player_id:'s'+i,table_id:'t1',alias:'Lojtari '+String(i+6).padStart(2,'0'),status:'seated',created_at:now,seated_at:now});
  for(let i=0;i<2;i++)queue.push({id:'w'+i,player_id:'w'+i,table_id:'t2',alias:'Lojtari '+String(i+2).padStart(2,'0'),status:'waiting',created_at:now});
  return {role:null,phone:'+355 · shembull',server_time:now,network:{configured:true,allowed:true},
-  me:{id:'demo-me',full_name:'Lojtar demonstrimi',alias:'Lojtari 01',phone:'Numër shembull',dob:'1990-01-01',doc_type:'id',verified:true,has_document:true,ranking_consent:true,gl_id:'DEMO-001'},
+  me:{id:'demo-me',full_name:'Lojtar demonstrimi',alias:'Lojtari 01',phone:'Numër shembull',phone_verified:true,dob:'1990-01-01',doc_type:'id',verified:true,has_document:true,ranking_consent:true,gl_id:'DEMO-001'},
   balance:12450,points_as_of:now,tables,queue,closed_tables:[],
   board:[{id:'other',alias:'Lojtari 02',score:15800},{id:'demo-me',alias:'Lojtari 01',score:12450},{id:'third',alias:'Lojtari 03',score:9800},{id:'fourth',alias:'Lojtari 04',score:7200}],
   history:[{id:1,amount:450,note:'Ndryshim saldos · shembull',created_at:now},{id:2,amount:12000,note:'Saldo fillestare · shembull',created_at:now}],sessions:[],
-  players:[{id:'demo-me',full_name:'Lojtar demonstrimi',alias:'Lojtari 01',phone:'Numër shembull',verified:true,has_document:true,gl_id:'DEMO-001',points:12450,points_as_of:now}],gl_players:[{gl_id:'DEMO-001',nickname:'Lojtari 01',points:12450}],requests:[]};
+  players:[{id:'demo-me',full_name:'Lojtar demonstrimi',alias:'Lojtari 01',phone:'Numër shembull',phone_verified:true,verified:true,has_document:true,gl_id:'DEMO-001',points:12450,points_as_of:now}],gl_players:[{gl_id:'DEMO-001',nickname:'Lojtari 01',points:12450}],requests:[]};
 }
 export function demoAction(source:any,action:string,b:any,now=Date.now()){
  const d=structuredClone(source),stamp=new Date(now).toISOString();

@@ -8,6 +8,7 @@ for(const f of (await readdir('backend/supabase/migrations')).sort())await db.ex
 const a=randomUUID(),b=randomUUID(),c=randomUUID(),floor=randomUUID(),admin=randomUUID();
 for(const [id,name] of [[a,'Alpha'],[b,'Beta'],[c,'Gamma']])await db.query("insert into public.apc_members(id,full_name,alias,phone,dob,doc_type,verified) values($1,$2,$2,'+355690000000','1990-01-01','id',true)",[id,name]);
 await db.query("insert into public.apc_staff values($1,'floor'),($2,'admin')",[floor,admin]);
+await db.exec('update public.apc_members set phone_verified=true');
 async function as(id){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated')}
 async function rpc(sql,args=[]){return (await db.query(sql,args)).rows[0].r}
 const manage=(action,data)=>rpc('select public.apc_staff_table($1,$2::jsonb) r',[action,JSON.stringify(data)]);

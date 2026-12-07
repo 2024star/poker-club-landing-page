@@ -24,7 +24,7 @@ await db.exec('reset role');const exposed=(await db.query("select count(*)::int 
 await db.exec('set role anon');await assert.rejects(()=>snapshot());await db.exec('reset role');
 // Floor staff can see operational contacts/points and manage the queue without admin privileges.
 const floor='00000000-0000-4000-8000-000000000003', table='00000000-0000-4000-8000-000000000004';
-await db.query("insert into public.apc_staff values($1,'floor')",[floor]);
+await db.query("insert into public.apc_staff values($1,'floor')",[floor]);await db.exec('update public.apc_members set phone_verified=true');
 await db.query("insert into public.apc_tables(id,name,game,capacity) values($1,'Test table','Test game',2)",[table]);
 await db.query("insert into public.apc_gl_players values('TEST-001','One',0,'2026-12-06T12:00:00Z')");
 await db.query("update public.apc_members set gl_id='TEST-001',verified=true where id=$1",[a]);
@@ -45,7 +45,7 @@ await db.exec('reset role');assert.equal((await db.query("select count(*)::int a
 const manage=async(action,data)=>(await db.query('select public.apc_staff_table($1,$2::jsonb) as d',[action,JSON.stringify(data)])).rows[0].d;
 const seat=async(id,present=true)=>(await db.query('select public.apc_staff_seat($1,$2) as d',[id,present])).rows[0].d;
 await db.query('update public.apc_members set verified=true where id=$1',[b]);
-const c='00000000-0000-4000-8000-000000000005';await db.query("insert into public.apc_members(id,full_name,alias,phone,dob,doc_type,verified) values($1,'Three','Three','+355691234569','1990-01-01','id',true)",[c]);
+const c='00000000-0000-4000-8000-000000000005';await db.query("insert into public.apc_members(id,full_name,alias,phone,dob,doc_type,verified,phone_verified) values($1,'Three','Three','+355691234569','1990-01-01','id',true,true)",[c]);
 await as(a);await assert.rejects(()=>manage('create',{name:'Denied',game:'Test',capacity:2}));
 await as(floor);await assert.rejects(()=>manage('create',{name:'Invalid',game:'Test',capacity:11}));
 const room=(await manage('create',{name:'Room 01',game:'Test',capacity:2})).table_id;
