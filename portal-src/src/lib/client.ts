@@ -19,12 +19,16 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
    const {data,error}=await c.auth.signUp({email:body.email.trim(),password:body.password,options:{emailRedirectTo:location.origin+'/regjister/'}});check(error);
    return {ok:true,needsConfirmation:!data.session};
   }
+  if(body.action==='login'&&isStaffPortal(location.pathname)){const response=await fetch(config()!.supabaseUrl+'/functions/v1/apc-staff-login',{method:'POST',headers:{'Content-Type':'application/json',apikey:config()!.supabasePublicKey},body:JSON.stringify({username:body.email,password:body.password})});const result=await response.json();if(!response.ok)throw Error(result.error||'Hyrja nuk u krye.');const {error}=await c.auth.setSession(result);check(error);return {ok:true}}
   if(body.action==='login'){const {error}=await c.auth.signInWithPassword({email:loginEmail(body.email),password:body.password});check(error);return {ok:true}}
   if(body.action==='reset'){if(!config()?.emailRecoveryEnabled)throw Error('Rikthimi me email aktivizohet në fazën e verifikimit. Për momentin kontakto stafin.');const {error}=await c.auth.resetPasswordForEmail(body.email.trim(),{redirectTo:location.origin+'/regjister/?recovery=1'});check(error);return {ok:true}}
   if(body.action==='password'){validateNewPassword(String(body.password||''));await authenticated();const {error}=await c.auth.updateUser({password:body.password});check(error);await c.auth.signOut({scope:'others'});return {ok:true}}
   throw Error('Veprim i panjohur.');
  }
  await authenticated();
+ if(path==='/api/shift'){const {data,error}=await c.rpc('apc_shift_action',{p_action:body.action,p_shift_id:body.shift_id??null});check(error);return data;}
+ if(path==='/api/shifts'){const {data,error}=await c.rpc('apc_shift_history',{p_from:body.from,p_to:body.to});check(error);return data;}
+ if(path==='/api/staff-account'){const {data,error}=await c.functions.invoke('apc-staff-admin',{body});if(error){const result=await error.context?.json().catch(()=>({}));throw Error(result?.error||'Llogaria nuk u krijua.')}return data;}
  if(path==='/api/activity'){const {data,error}=await c.rpc('apc_activity',{p_from:body.from,p_to:body.to,p_before:body.before??null,p_search:body.search||'',p_limit:50});check(error);return data;}
  if(path==='/api/report'){const {data,error}=await c.rpc('apc_operations_report',{p_from:body.from,p_to:body.to});check(error);return data;}
  if(path==='/api/club'){
