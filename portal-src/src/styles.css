@@ -90,3 +90,44 @@
 .shell .queue-entry-actions>.queue-order-actions{display:contents}
 .shell .queue-entry>.single-action{grid-template-columns:minmax(0,1fr)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* A separate visual identity for staff, scoped away from the player portal. */
+.staff-shell,.staff-welcome{--ink:#182e4b;--muted:#61738c;--green:#234c86;--deep:#122540;--gold:#edab47;--line:#ced9e9;--bg:#eaf0f9;--white:#fff;color:var(--ink);background:var(--bg)}
+.staff-welcome{background:radial-gradient(ellipse at 15% 35%,#264e7c 0,transparent 65%),#122540;color:#fff}
+.staff-welcome .brand-icon,.staff-welcome .brand,.staff-welcome .welcome-story h1{color:#fff}
+.staff-welcome .welcome-story h1 span{color:#ffc66a}
+.staff-welcome .welcome-story>p,.staff-welcome .feature-strip,.staff-welcome .welcome-footer{color:#d3e1f4}
+.staff-welcome .eyebrow{color:#ffc66a}
+.staff-welcome .badge{background:#ffc66a;border-color:#ffc66a;color:#382509;font-weight:800}
+.staff-welcome .login-panel{color:#182e4b;border-color:#7796be;box-shadow:0 18px 50px #0003}
+.staff-welcome .login-icon{background:#e5edfa;color:#234c86}
+.staff-welcome label,.staff-shell label,.staff-shell .modal label{color:#294c77}
+.staff-welcome input,.staff-shell input,.staff-shell select{background:#f8faff;border-color:#9eafc7;color:#182e4b}
+.staff-welcome input:focus,.staff-shell input:focus,.staff-shell select:focus{outline-color:#4479bd}
+.staff-welcome .button.primary,.staff-shell .button.primary{background:#234c86;border-color:#234c86;color:#fff}
+.staff-welcome .button.primary:hover:not(:disabled),.staff-shell .button.primary:hover:not(:disabled){background:#193b6b}
+.staff-welcome .text-button{color:#234c86}
+.staff-shell .sidebar,.staff-shell .app-header,.staff-shell .bottom-nav{background:#122540;color:#fff;border-color:#2c4566}
+.staff-shell .app-header{border-bottom:3px solid #edab47}
+.staff-shell .brand,.staff-shell .brand-icon,.staff-shell .desktop-breadcrumb,.staff-shell .desktop-breadcrumb b{color:#fff}
+.staff-shell .brand small{color:#ffc66a;font-weight:800}
+.staff-shell .sidebar .nav-label,.staff-shell .side-note,.staff-shell .side-note span,.staff-shell .sidebar .text-button,.staff-shell .signout,.staff-shell .user-block{color:#cbdaf0}
+.staff-shell .nav-item,.staff-shell .bottom-nav button{color:#d3e1f4}
+.staff-shell .nav-item.active,.staff-shell .bottom-nav button.active{background:#ffc66a;color:#322408;box-shadow:inset 4px 0 #d98b1e}
+.staff-shell .nav-dot{background:#684411}
+.staff-shell .app-header .icon{color:#fff}
+.staff-shell .button.subtle{background:#e3edfc;border-color:#9fb8db;color:#183b6e}
+.staff-shell .button.outline{background:#f7faff;border-color:#91a8c8;color:#234c86}
+.staff-shell .panel{border-color:#ced9e9;box-shadow:0 3px 12px #193b6b08}
+.staff-shell .eyebrow{color:#375c8c;font-weight:800}
+.staff-shell .room-occupancy{background:#e6eefb}
+.staff-shell progress{accent-color:#234c86}
+.staff-shell progress::-webkit-progress-value{background:#234c86}
+.staff-shell progress::-moz-progress-bar{background:#234c86}
+.staff-shell .ops-stat span,.staff-shell .room-occupancy small,.staff-shell .form-note,.staff-shell th{color:#566d89}
+.staff-shell .ops-stat strong,.staff-shell .admin-table strong,.staff-shell .table-preview strong{color:#183b6e}
+.staff-shell .badge,.staff-shell .rank,.staff-shell .avatar,.staff-shell .soft-icon{background:#e6eefb;color:#234c86;border-color:#b7c9e3}
+.staff-shell .network-pill.ok{background:#e6eefb;color:#234c86;border-color:#b7c9e3}
+.staff-shell .mini-button:not(.action-info):not(.action-warning):not(.action-danger):not(:disabled){background:#234c86;border-color:#234c86;color:#fff}
+.staff-shell .app-footer{color:#566d89}
+.staff-shell button:disabled,.staff-welcome button:disabled{background:#e8edf4;color:#718198;border-color:#becadd}
