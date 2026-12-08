@@ -80,14 +80,13 @@
 .shell .mini-button:not(.action-info):not(.action-warning):not(.action-danger):not(:disabled){background:#153e32;border-color:#153e32;color:#fff}
 .shell button:disabled,.modal button:disabled{background:#edf0ed;color:#768078;border-color:#ccd3cd;box-shadow:none}
 
-/* Names have a dedicated line; large controls never squeeze them into letters. */
-.shell .queue-entry{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;column-gap:12px;row-gap:14px}
+/* Keep names horizontal and the four queue controls on one compact row. */
+.shell .queue-entry{display:grid;grid-template-columns:30px minmax(0,1fr) 40px;align-items:center;column-gap:8px;row-gap:10px}
 .shell .queue-entry>.entry-name{grid-column:2;min-width:0;width:100%;font-weight:700;overflow-wrap:break-word;word-break:normal;white-space:normal;line-height:1.5}
 .shell .queue-entry>.rank{grid-column:1;width:30px;flex:none}
-.shell .queue-entry>.queue-entry-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 44px;align-items:stretch;gap:10px;width:100%;min-width:0}
-.shell .queue-entry-actions>.mini-button{min-width:0;width:100%;margin:0}
-.shell .queue-entry-actions>.icon{width:44px;min-width:44px;margin:0;align-self:center}
+.shell .queue-entry>.icon{grid-column:3;width:40px;min-width:40px;min-height:40px;height:40px;padding:8px;margin:0}
+.shell .queue-entry>.queue-entry-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(40px,.8fr) minmax(40px,.8fr);align-items:stretch;gap:6px;width:100%;min-width:0}
+.shell .queue-entry-actions>.mini-button,.shell .queue-order-actions>.mini-button{min-width:0;width:100%;min-height:40px;padding:8px 6px;margin:0;font-size:14px;line-height:1.2;font-weight:750;white-space:nowrap}
+.shell .queue-entry-actions>.queue-order-actions{display:contents}
 .shell .queue-entry>.single-action{grid-template-columns:minmax(0,1fr)}
-
-.shell .queue-entry-actions>.queue-order-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:8px;border-top:1px solid var(--line)}
-.shell .queue-order-actions>.mini-button{min-width:0;width:100%}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
