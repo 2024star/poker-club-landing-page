@@ -10,10 +10,18 @@ function client(){if(!configured())throw Error('Regjistrimi real po aktivizohet.
 function check(error:any){if(error){if(error.code==='23505')throw Error('Kjo llogari ose ID është e regjistruar tashmë.');if(error.code==='P0001')throw Error(error.message);if(error.status===429)throw Error('Shumë tentativa. Prit pak përpara se të provosh përsëri.');if(error.message?.includes('Invalid login'))throw Error('Emaili ose fjalëkalimi nuk është i saktë.');if(error.message?.includes('Email not confirmed'))throw Error('Konfirmo fillimisht emailin nga linku i dërguar.');throw Error('Veprimi nuk u krye. Provo sërish ose kontakto stafin.')}}
 async function authenticated(){const c=client();const {data,error}=await c.auth.getUser();if(error||!data.user)throw Error('Identifikohu me email dhe fjalëkalim për të vazhduar.');return data.user;}
 export async function portalRequest(path:string,body?:any):Promise<any>{
- if(path==='/api/config')return {liveReady:configured(),authMode:'password',emailRecoveryReady:!!config()?.emailRecoveryEnabled,documentsReady:!!config()?.documentsEnabled,networkConfigured:false,ocrReady:false,pushReady:false,inAppAlertsReady:true,version:'1.2.0'};
+ if(path==='/api/config')return {liveReady:configured(),authMode:'password',emailRecoveryReady:!!config()?.emailRecoveryEnabled,documentsReady:!!config()?.documentsEnabled,networkConfigured:false,ocrReady:true,pushReady:false,inAppAlertsReady:true,version:'1.3.0'};
  const c=client();
  if(path==='/api/auth'){
   if(body.action==='logout'){const {error}=await c.auth.signOut({scope:'local'});check(error);return {ok:true}}
+  if(body.action==='register_device'){
+   if(isStaffPortal(location.pathname))throw Error('Regjistrimi i lojtarëve nuk hapet te stafi.');
+   const current=await c.auth.getSession();
+   if(current.data.session){await authenticated();return {ok:true};}
+   const {error}=await c.auth.signInAnonymously();
+   if(error?.code==='anonymous_provider_disabled')throw Error('Regjistrimi pa SMS po aktivizohet. Provo sërish pas pak.');
+   check(error);return {ok:true};
+  }
   if(body.action==='register'){if(isStaffPortal(location.pathname))throw Error('Llogaritë e stafit caktohen nga administratori.');
    validateNewPassword(String(body.password||''));
    const {data,error}=await c.auth.signUp({email:body.email.trim(),password:body.password,options:{emailRedirectTo:location.origin+'/regjister/'}});check(error);
