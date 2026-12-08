@@ -8,3 +8,74 @@
 /* Operational screens */
 .ops-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}.ops-stats>.form-note{grid-column:1/-1}.ops-stat{display:flex;flex-direction:column;gap:12px;min-width:0}.ops-stat span{font-size:12px;color:var(--muted)}.ops-stat strong{font-size:29px;font-weight:650}.ops-filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:20px 0}.ops-filters label{flex:1;min-width:150px}.ops-filters .button{margin-bottom:18px}.activity-list{display:grid;gap:12px}.activity-list article{border:1px solid var(--line);padding:16px;border-radius:9px}.activity-list article>div{display:flex;justify-content:space-between;gap:15px}.activity-list time,.activity-list small{color:var(--muted);font-size:12px}.activity-list p{margin-top:5px}.ops-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:20px}.daily-chart{display:grid;gap:12px;max-height:430px;overflow:auto}.daily-chart>div{display:grid;grid-template-columns:90px 1fr 80px 65px;gap:12px;align-items:center;font-size:12px}progress{width:100%;accent-color:var(--green);height:9px}.room-occupancy{display:grid;gap:12px;padding:15px;background:#edf3ec;border-radius:9px;margin:15px 0}.room-occupancy small{color:var(--muted)}.session-block{border-bottom:1px solid var(--line);padding:12px 0}.session-block summary{font-size:12px;color:var(--green);cursor:pointer;margin:10px 0}.player-overview{margin-bottom:20px}.player-state{display:flex;align-items:center;gap:16px}.player-state p{font-size:13px;color:var(--muted);margin-top:8px}.player-kpis{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:24px 0}.player-kpis>div{border:1px solid var(--line);border-radius:9px;padding:17px;display:grid;gap:8px}.player-kpis span,.player-kpis small{font-size:12px;color:var(--muted)}.player-kpis strong{font-size:27px}.call-alert-settings{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.call-alert-settings p{margin-top:8px}.report-stats{margin-top:20px}.report-stats~.panel{margin-top:20px}.staff-shell .seated-details h4{margin:18px 0 10px}.staff-shell .entry{flex-wrap:wrap}.staff-shell .section-toolbar{flex-wrap:wrap;gap:12px}
 @media(max-width:640px){.ops-stats{grid-template-columns:1fr 1fr;gap:10px}.ops-stat{padding:16px}.ops-stat strong{font-size:26px}.ops-filters{gap:8px}.ops-filters label{min-width:125px}.ops-filters .button{width:100%;margin-bottom:0}.activity-list article>div{flex-direction:column;gap:7px}.daily-chart>div{grid-template-columns:80px 1fr 65px;font-size:11px;gap:8px}.daily-chart small{grid-column:2/-1}.ops-heading{flex-wrap:wrap}.player-kpis{gap:10px}.player-kpis>div{padding:14px}.player-state h2{font-size:21px}.call-alert-settings .button{white-space:normal;width:100%}.staff-shell .entry>.row-actions{width:100%;justify-content:flex-end}.staff-shell .section-toolbar>.button{flex:1;white-space:normal}.staff-shell .bottom-nav button{min-width:65px}}
+
+/* Clearer controls, stronger type and generous touch targets. */
+:root{--muted:#596d62}
+.shell .button,.welcome .button,.modal .button{min-height:48px;font-size:15px;font-weight:750;line-height:1.35;padding:13px 18px;border-width:2px;border-radius:9px;white-space:normal;text-align:center;box-shadow:0 2px 4px #153e3210}
+.button.primary{background:#153e32;border-color:#153e32;color:#fff}
+.button.outline{border-color:#799787;background:#fff;color:#173e30}
+.button.subtle{background:#e6eee8;border-color:#b5c9bc;color:#244c39}
+.shell .mini-button,.modal .mini-button{min-height:44px;min-width:44px;padding:10px 13px;font-size:14px;font-weight:750;line-height:1.35;white-space:normal;background:#e6f0e8;border:2px solid #7b9c86;color:#173e30;border-radius:8px;text-align:center}
+.shell .text-button,.welcome .text-button,.modal .text-button{min-height:44px;font-size:14px;font-weight:700;color:#315d43;line-height:1.4;white-space:normal}
+.shell .icon,.modal .icon{min-height:44px;min-width:44px;color:#365d47;border:1px solid #c3d3c7;background:#f6f9f6;border-radius:8px;flex-shrink:0}
+.shell .row-actions{flex-wrap:wrap;gap:10px}
+.shell .section-toolbar{flex-wrap:wrap;gap:12px;align-items:center}
+.shell .section-heading{flex-wrap:wrap;align-items:center}
+.shell .section-heading h3{font-size:19px;font-weight:750;color:#203b32}
+.shell .section-heading p,.shell .page-title p{font-size:14px;color:#596d62}
+.shell .entry{font-size:15px;line-height:1.5;gap:12px;padding-top:15px;padding-bottom:15px}
+.shell .entry>span:nth-child(2){font-weight:650;min-width:0;overflow-wrap:anywhere}
+.shell .entry small,.shell .admin-table small,.shell .table-preview small{font-size:12px;color:#596d62;line-height:1.5}
+
+.shell .badge{font-size:12px;font-weight:700;line-height:1.4;padding:6px 9px;color:#775c25;border-color:#d8c694}
+.shell .badge.green{color:#315b28;border-color:#b4cca6;background:#eaf3e3}
+.shell .nav-item{min-height:50px;font-size:15px;font-weight:650;color:#526b5e}
+.shell .nav-item.active{font-weight:800;background:#e2eee3;color:#153e32;box-shadow:inset 4px 0 #315d43}
+.shell .bottom-nav button{min-height:56px;min-width:0;flex:1;font-size:12px;font-weight:700;color:#526b5e;line-height:1.3;padding:7px 3px;border-radius:8px}
+.shell .bottom-nav button.active{color:#153e32;background:#e2eee3}
+.shell .bottom-nav button svg{width:23px;height:23px}
+.shell label,.welcome label,.modal label{font-size:15px;font-weight:700;color:#36553f}
+.shell input,.shell select,.welcome input,.welcome select,.modal input,.modal select{min-height:48px;font-size:16px;border-color:#9fb6a4;border-width:1px}
+.shell .check-label,.modal .check-label{font-size:14px;font-weight:600;line-height:1.6}
+.shell .check-label input,.modal .check-label input{width:21px;height:21px;min-height:21px;margin-top:2px}
+.shell .form-note,.modal .form-note{font-size:14px;color:#596d62;line-height:1.75}
+.shell .notice{font-size:14px;font-weight:600}
+.shell th{font-size:12px;font-weight:750;color:#526b5e}
+.shell td{font-size:14px;line-height:1.5}
+.shell .admin-table strong,.shell .table-preview strong{font-size:15px;font-weight:750;color:#284e37}
+.shell .ops-stat span,.shell .room-occupancy small{font-size:14px;color:#596d62}
+.shell .ops-stat strong,.shell .room-occupancy strong{font-weight:800}
+.shell button:disabled,.welcome button:disabled,.modal button:disabled{opacity:1;box-shadow:none;filter:none;background:#edf0ed;color:#768078;border-color:#ccd3cd;cursor:not-allowed}
+@media(max-width:640px){
+ .shell .content{padding-bottom:110px}
+ .shell .app-header{padding-left:15px;padding-right:15px}
+ .shell .header-actions{gap:8px}
+ .shell .app-header .button{padding:10px 12px;font-size:14px}
+ .shell .section-toolbar>.button{flex:1 1 145px}
+ .shell .section-toolbar .network-pill{font-size:12px;font-weight:650}
+ .shell .section-heading>.row-actions{width:100%;justify-content:space-between;align-items:center}
+ .shell .entry{flex-wrap:wrap}
+ .shell .entry>.row-actions{width:100%;justify-content:flex-start}
+ .shell .entry>.row-actions>.mini-button{flex:1 1 120px}
+ .shell .entry>.mini-button{flex:1 1 120px}
+ .shell .entry>.icon{margin-left:auto}
+ .shell .document-actions .button{flex:1 1 130px}
+ .shell .panel{padding:21px 17px}
+ .shell .page-title h1{font-size:27px}
+ .shell .bottom-nav{gap:3px;padding-left:5px;padding-right:5px}
+ .modal{padding:28px 20px}
+ .modal-close{top:10px;right:10px}
+ .modal>h2{padding-right:40px}
+}
+
+/* Action colors are paired with explicit labels, including confirmation dialogs. */
+.shell .action-info,.modal .action-info{background:#e5efff;border-color:#4876aa;color:#174778}
+.shell .action-warning,.modal .action-warning{background:#fff0d5;border-color:#b47a21;color:#704510}
+.shell .action-danger,.modal .action-danger{background:#fce8e6;border-color:#b44c48;color:#8c2622}
+.modal .button.action-danger{background:#a93430;border-color:#a93430;color:#fff}
+.modal .button.action-warning{background:#875719;border-color:#875719;color:#fff}
+.shell .action-info:hover:not(:disabled){background:#d5e5ff}
+.shell .action-warning:hover:not(:disabled){background:#ffe4b0}
+.shell .action-danger:hover:not(:disabled){background:#f9d5d1}
+.shell .mini-button:not(.action-info):not(.action-warning):not(.action-danger):not(:disabled){background:#153e32;border-color:#153e32;color:#fff}
+.shell button:disabled,.modal button:disabled{background:#edf0ed;color:#768078;border-color:#ccd3cd;box-shadow:none}
