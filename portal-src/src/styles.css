@@ -79,3 +79,12 @@
 .shell .action-danger:hover:not(:disabled){background:#f9d5d1}
 .shell .mini-button:not(.action-info):not(.action-warning):not(.action-danger):not(:disabled){background:#153e32;border-color:#153e32;color:#fff}
 .shell button:disabled,.modal button:disabled{background:#edf0ed;color:#768078;border-color:#ccd3cd;box-shadow:none}
+
+/* Names have a dedicated line; large controls never squeeze them into letters. */
+.shell .queue-entry{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;column-gap:12px;row-gap:14px}
+.shell .queue-entry>.entry-name{grid-column:2;min-width:0;width:100%;font-weight:700;overflow-wrap:break-word;word-break:normal;white-space:normal;line-height:1.5}
+.shell .queue-entry>.rank{grid-column:1;width:30px;flex:none}
+.shell .queue-entry>.queue-entry-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 44px;align-items:stretch;gap:10px;width:100%;min-width:0}
+.shell .queue-entry-actions>.mini-button{min-width:0;width:100%;margin:0}
+.shell .queue-entry-actions>.icon{width:44px;min-width:44px;margin:0;align-self:center}
+.shell .queue-entry>.single-action{grid-template-columns:minmax(0,1fr)}
