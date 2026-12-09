@@ -24,7 +24,11 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
   if(body.action==='register_device'){
    if(isStaffPortal(location.pathname))throw Error('Regjistrimi i lojtarëve nuk hapet te stafi.');
    const current=await c.auth.getSession();
-   if(current.data.session){await authenticated();return {ok:true};}
+   if(current.data.session){
+    const status=await c.rpc('apc_portal_snapshot');
+    if(status.error?.code==='P0001'&&status.error.message.includes('Llogaria është hequr nga aplikacioni')){const {error}=await c.auth.signOut({scope:'local'});check(error);}
+    else{await authenticated();return {ok:true};}
+   }
    const {error}=await c.auth.signInAnonymously();
    if(error?.code==='anonymous_provider_disabled')throw Error('Regjistrimi pa SMS po aktivizohet. Provo sërish pas pak.');
    check(error);return {ok:true};
