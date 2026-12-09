@@ -150,3 +150,6 @@
 .whatsapp-code-actions{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;width:100%;margin-top:8px}.whatsapp-code-actions>.text-button{min-width:0;text-align:left;justify-content:flex-start}.whatsapp-code-actions>.text-button:last-child{flex-shrink:0;margin-left:auto;text-align:right;justify-content:flex-end}
 
 .floor-picker{margin-top:18px;max-width:420px}.floor-on-duty{margin:16px 0}.floor-on-duty h3{font-size:22px}
+
+/* Document dialogs inherit table cell whitespace unless explicitly reset. */
+.admin-document-viewer{white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}.admin-document-viewer .notice{display:block;white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}.admin-document-viewer .form-note{white-space:normal;overflow-wrap:anywhere}.admin-document-viewer .document-preview{display:block;max-width:100%;height:auto}
