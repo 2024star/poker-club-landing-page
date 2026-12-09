@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@didit-protocol/sdk-web": "0.7.0",
     "@supabase/supabase-js": "2.120.0",
     "lucide-react": "^1.31.0",
     "mrz": "5.0.1",

@@ -1,37 +1,38 @@
-import {useRef,useState} from 'react';
-import {Camera,Upload,Phone,IdCard,UserRound} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import {ShieldCheck} from 'lucide-react';
 import {portalRequest} from '../lib/client';
-import {normalizePhone,validDocument} from '../server/rules';
-import {combineDocuments,readDocument,suggestedAlias} from '../lib/document-read';
+import {suggestedAlias} from '../lib/document-read';
 export function RegistrationWizard({ready,onBegin,onComplete}:any){
- const [step,setStep]=useState(1),[phone,setPhone]=useState('+355'),[files,setFiles]=useState<File[]>([]),[firstName,setFirstName]=useState(''),[lastName,setLastName]=useState(''),[dob,setDob]=useState(''),[alias,setAlias]=useState(()=>suggestedAlias('Merkur')),[aliasEdited,setAliasEdited]=useState(false),[docType,setDocType]=useState('id'),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[reading,setReading]=useState(''),[notice,setNotice]=useState(''),[profileSaved,setProfileSaved]=useState(false);
- const camera=useRef<HTMLInputElement>(null),gallery=useRef<HTMLInputElement>(null);
- function nextPhone(e:any){e.preventDefault();try{setPhone(normalizePhone(phone));setError('');setStep(2)}catch(e:any){setError(e.message)}}
- async function select(e:any){const selected=Array.from(e.target.files||[]) as File[];e.target.value='';if(!selected.length)return;setBusy(true);setError('');setNotice('');
-  try{const list=[...files,...selected];if(list.length>2)throw Error('Ngarko deri në dy foto: para dhe prapa.');if(list.length>1&&list.some(f=>f.type==='application/pdf'))throw Error('Përdor një PDF ose deri në dy foto.');
-   for(const file of selected)if(!validDocument(file.type,await file.arrayBuffer()))throw Error('Zgjidh JPG, PNG ose PDF deri në 5 MB.');
-   setFiles(list);let found=false;
-   for(const file of selected){setReading('Duke lexuar dokumentin…');try{const f=await readDocument(file,setReading);if(f.firstName&&f.lastName&&f.dob){setFirstName(f.firstName);setLastName(f.lastName);setDob(f.dob);if(!aliasEdited)setAlias(suggestedAlias(f.firstName));found=true;}}catch{/* The document remains available for manual review. */}}
-   setNotice(found?'Të dhënat u lexuan. Kontrolloji në hapin tjetër.':'Të dhënat nuk u lexuan automatikisht. Provo një foto më të qartë të anës me rreshtat e koduar, ose plotësoji në hapin tjetër.');
-  }catch(e:any){setError(e.message)}finally{setReading('');setBusy(false)}
- }
- async function finish(e:any){e.preventDefault();setBusy(true);setError('');onBegin();
-  try{
-   if(!files.length)throw Error('Ngarko dokumentin përpara përfundimit.');
-   const file=await combineDocuments(files);
-   await portalRequest('/api/auth',{action:'register_device'});
-   const current=await portalRequest('/api/club');
-   if(!current.me){await portalRequest('/api/club',{action:'profile',phone,full_name:firstName.trim()+' '+lastName.trim(),dob,alias:alias.trim(),doc_type:docType,ranking_consent:consent});setProfileSaved(true);}
-   else if(!profileSaved)throw Error('Kjo pajisje ka tashmë një profil. Rifresko faqen për ta hapur; mos krijo një regjistrim tjetër.');
-   const form=new FormData();form.set('file',file);await portalRequest('/api/document',form);
-   setFiles([]);await onComplete();
-  }catch(e:any){setError(e.message)}finally{setBusy(false)}
- }
- const back=()=>{setStep(step-1);setError('')};
- return <div className="registration-wizard"><ol className="registration-steps" aria-label="Hapat e regjistrimit">{[['Telefoni',Phone],['Dokumenti',IdCard],['Profili',UserRound]].map(([label,Icon]:any,i:number)=><li key={label} aria-current={step===i+1?'step':undefined} className={step===i+1?'active':step>i+1?'done':''}><Icon size={18}/><span>{label}</span></li>)}</ol>
+ const sdkRef=useRef<import('@didit-protocol/sdk-web').DiditSdk|null>(null),mounted=useRef(true);
+ const [verificationURL,setVerificationURL]=useState(''),[browserFallback,setBrowserFallback]=useState(false);
+ const [identity,setIdentity]=useState<any>(null),[alias,setAlias]=useState(''),[email,setEmail]=useState(''),[consent,setConsent]=useState(false),[ranking,setRanking]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState('');
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;if(sdkRef.current){sdkRef.current.onComplete=undefined;sdkRef.current.destroy();sdkRef.current=null}}},[]);
+ async function refresh(){setBusy(true);setError('');try{const r=await portalRequest('/api/identity',{action:'onboarding_status'});if(!mounted.current)return;setStatus(r.status);if(r.status==='approved'){setIdentity(r);setAlias(old=>old||suggestedAlias(r.firstName))}else if(r.status==='completed')await onComplete();else if(r.reason)setError(r.reason)}catch(e:any){if(mounted.current)setError(e.message)}finally{if(mounted.current)setBusy(false)}}
+ useEffect(()=>{if(new URL(location.href).searchParams.get('identity')==='onboarding')void refresh()},[]);
+ async function verify(){setBusy(true);setError('');try{
+  await portalRequest('/api/auth',{action:'register_device'});onBegin();
+  const r=await portalRequest('/api/identity',{action:'onboarding_start',consent:'apc-didit-v1'});
+  if(!r.url){await refresh();return}
+  const u=new URL(r.url);if(u.protocol!=='https:'||u.hostname!=='verify.didit.me'||u.username||u.password||u.port||!u.pathname.includes('/session/'))throw Error('Lidhje e pavlefshme.');
+  setVerificationURL(u.href);setBrowserFallback(false);
+  const {DiditSdk}=await import('@didit-protocol/sdk-web');if(!mounted.current)return;
+  const sdk=DiditSdk.shared;sdkRef.current=sdk;
+  sdk.onComplete=result=>{if(!mounted.current)return;setBusy(false);if(result.type==='completed')void refresh();else if(result.type==='failed'){setBrowserFallback(true);setError('Verifikimi nuk u hap këtu. Lejo kamerën dhe provo përsëri, ose përdor hapjen në browser.')}else setStatus('capture')};
+  await sdk.startVerification({url:u.href,configuration:{loggingEnabled:false,showCloseButton:true,showExitConfirmation:true,closeModalOnComplete:true,defaultDocumentCamera:'back',defaultLivenessCamera:'front'}});
+ }catch(e:any){setError(e.message);setBusy(false);setBrowserFallback(true)}}
+ async function finish(e:any){e.preventDefault();setBusy(true);setError('');try{await portalRequest('/api/identity',{action:'onboarding_complete',alias:alias.trim(),email:email.trim(),ranking_consent:ranking});history.replaceState(null,'',location.pathname);await onComplete()}catch(e:any){setError(e.message)}finally{setBusy(false)}}
+ return <div className="registration-wizard">
  {error&&<p className="notice error" role="alert">{error}</p>}
- {step===1&&<form onSubmit={nextPhone}><h3>Numri i telefonit</h3><p className="form-note">Vendos numrin tënd për profilin APC.</p><label>Numri i telefonit<input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e=>setPhone(e.target.value)} required maxLength={24}/></label><button className="button primary full" disabled={!ready}>Dërgo kodin</button><p className="notice warn">SMS përkohësisht joaktiv. Kalon direkt te dokumenti, pa kod. Numri mbetet i paverifikuar.</p></form>}
- {step===2&&<><h3>Foto ose ngarkim i ID-së</h3><p className="form-note">Fotografo dokumentin qartë, pa reflektime. Mund të shtosh anën para dhe prapa; rreshtat e koduar ndihmojnë leximin automatik.</p><input ref={camera} type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={select}/><input ref={gallery} type="file" accept="image/jpeg,image/png,application/pdf" multiple hidden onChange={select}/><div className="registration-upload"><button type="button" className="button primary" disabled={busy||files.length>=2} onClick={()=>camera.current?.click()}><Camera size={20}/>Foto ID</button><button type="button" className="button outline" disabled={busy||files.length>=2} onClick={()=>gallery.current?.click()}><Upload size={20}/>Ngarko ID</button></div><ul className="registration-files">{files.map((f,i)=><li key={i}><span>{f.name}</span><button type="button" className="text-button" disabled={busy} onClick={()=>{setFiles(files.filter((_,n)=>n!==i));setFirstName('');setLastName('');setDob('');setNotice('')}}>Hiq</button></li>)}</ul>{reading&&<p className="form-note" role="status">{reading}</p>}{notice&&<p className="form-note" role="status">{notice}</p>}<p className="form-note">JPG, PNG ose PDF deri në 5 MB. PDF ruhet për kontroll; për lexim automatik përdor foto. Leximi bëhet në pajisjen tënde.</p><div className="registration-upload"><button type="button" className="button outline" disabled={busy} onClick={back}>Prapa</button><button type="button" className="button primary" disabled={busy||!files.length} onClick={()=>{setStep(3);setError('')}}>Vazhdo</button></div></>}
- {step===3&&<form onSubmit={finish}><h3>Kontrollo të dhënat e tua</h3><p className="form-note">Korrigjo të dhënat nëse leximi nuk përputhet me dokumentin.</p><div className="registration-names"><label>Emri<input disabled={busy||profileSaved} required maxLength={48} autoComplete="given-name" value={firstName} onChange={e=>{setFirstName(e.target.value);if(!aliasEdited)setAlias(suggestedAlias(e.target.value))}}/></label><label>Mbiemri<input disabled={busy||profileSaved} required maxLength={48} autoComplete="family-name" value={lastName} onChange={e=>setLastName(e.target.value)}/></label></div><label>Datëlindja<input disabled={busy||profileSaved} type="date" required autoComplete="bday" value={dob} onChange={e=>setDob(e.target.value)}/></label><label>Pseudonimi<input disabled={busy||profileSaved} required minLength={2} maxLength={40} autoComplete="nickname" value={alias} onChange={e=>{setAliasEdited(true);setAlias(e.target.value)}}/><small>Mund ta ndryshosh pseudonimin e sugjeruar.</small></label><label>Lloji i dokumentit<select disabled={busy||profileSaved} value={docType} onChange={e=>setDocType(e.target.value)}><option value="id">Kartë identiteti</option><option value="passport">Pasaportë</option></select></label><label className="check-label"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>Pranoj shfaqjen e pseudonimit dhe pikëve në scorecard.</label><label className="check-label"><input type="checkbox" required/>Konfirmoj që të dhënat janë të miat dhe jam mbi 18 vjeç.</label><p className="notice warn">Regjistrim për testim në këtë pajisje. Derisa të aktivizohet SMS-ja, nuk mund të rihysh vetëm me numrin nga një pajisje tjetër. Identitetin e konfirmon floormani përpara uljes.</p><div className="registration-upload"><button type="button" className="button outline" disabled={busy||profileSaved} onClick={back}>Prapa</button><button className="button primary" disabled={busy}>{busy?'Duke ruajtur…':profileSaved?'Riprovo ruajtjen e dokumentit':'Përfundo regjistrimin'}</button></div></form>}
- </div>;
+ {!identity?<><ShieldCheck size={32}/><p className="form-note">Verifiko ID-në, selfie dhe WhatsApp brenda APC. Emri, mbiemri, datëlindja dhe numri i telefonit merren automatikisht nga Didit. Në fund zgjedh pseudonimin.</p>
+ <label className="check-label"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>Pranoj përpunimin e dokumentit, selfie dhe numrit të telefonit nga Didit për verifikim dhe marrjen e kodit në WhatsApp. <a href="https://didit.me/terms/verification-privacy-notice" target="_blank" rel="noopener noreferrer">Privatësia</a></label>
+ <button className="button primary full" disabled={!ready||busy||!consent} onClick={()=>void verify()}>{busy?'Duke hapur verifikimin…':status==='capture'?'Vazhdo regjistrimin':'Regjistrohu'}</button>
+ {status&&status!=='not_started'&&<button className="text-button" disabled={busy} onClick={()=>void refresh()}>Kam përfunduar · Kontrollo</button>}
+ {browserFallback&&verificationURL&&<div className="notice warn"><p>Nëse pajisja bllokon kamerën brenda aplikacionit, vazhdo të njëjtin verifikim në browser.</p><button className="button outline" disabled={busy} onClick={()=>location.assign(verificationURL)}>Hap në browser</button></div>}
+ {status==='resubmission_requested'&&<p className="notice warn">Verifikimi nuk u përfundua. Hape përsëri dhe konfirmo edhe kodin në WhatsApp.</p>}{status==='review'&&<p className="notice warn">Verifikimi është në kontroll. Regjistrimi përfundon pas miratimit.</p>}
+ <p className="form-note">Përdor dokument të vlefshëm dhe lejo kamerën kur kërkohet. Regjistrimi kërkon moshë mbi 18 vjeç.</p></>:
+ <form onSubmit={finish}><h3>Zgjidh pseudonimin</h3><div className="notice success"><strong>Identiteti dhe telefoni u verifikuan</strong><p>{identity.firstName} {identity.lastName} · {identity.dob}<br/>{identity.phone}</p></div>
+ <label>Pseudonimi<input required minLength={2} maxLength={40} autoComplete="nickname" value={alias} onChange={e=>setAlias(e.target.value)}/><small>Mund ta ndryshosh pseudonimin e sugjeruar.</small></label>
+ <label>Email (opsional)<input type="email" maxLength={254} autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/><small>Mund ta lësh bosh.</small></label>
+ <label className="check-label"><input type="checkbox" checked={ranking} onChange={e=>setRanking(e.target.checked)}/>Pranoj shfaqjen e pseudonimit dhe pikëve në scorecard.</label><button className="button primary full" disabled={busy}>{busy?'Duke ruajtur…':'Përfundo regjistrimin'}</button><p className="form-note">Për hyrje në pajisje tjetër kontakto stafin.</p></form>}
+ </div>
 }

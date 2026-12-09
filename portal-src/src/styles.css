@@ -133,3 +133,13 @@
 .staff-shell button:disabled,.staff-welcome button:disabled{background:#e8edf4;color:#718198;border-color:#becadd}
 .registration-steps{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 24px}.registration-steps li{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 4px;border-bottom:3px solid var(--line);font-size:13px;font-weight:700;color:#627266}.registration-steps li.active{color:#153e32;border-color:#153e32;background:#edf4ed}.registration-steps li.done{border-color:#729777}.registration-wizard h3{font-size:21px;margin-bottom:10px}.registration-wizard .form-note{font-size:14px;line-height:1.6;margin:10px 0 18px}.registration-wizard label{font-weight:700;margin-top:16px}.registration-wizard label small{display:block;margin-top:7px;font-size:13px;color:var(--muted)}.registration-upload{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.registration-upload>.button{flex:1;white-space:normal;min-width:110px}.registration-files{list-style:none;margin:0;padding:0}.registration-files li{display:flex;gap:12px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.registration-files li span{min-width:0;overflow-wrap:anywhere}.registration-names{display:grid;grid-template-columns:1fr 1fr;gap:12px}.registration-wizard .notice{font-size:14px;line-height:1.6;margin:18px 0}.registration-wizard .check-label{display:flex;gap:10px;font-size:14px;line-height:1.6;align-items:flex-start}.registration-wizard .check-label input{width:21px;height:21px;min-height:21px;flex-shrink:0;margin:2px 0 0}
 @media(max-width:400px){.registration-names{grid-template-columns:1fr;gap:0}.registration-steps li{font-size:12px;gap:4px}}
+
+/* Queue totals stay prominent on both mobile portals. */
+.queue-summary{gap:12px;padding:14px;margin:0 0 16px;background:#edf5ef;border:1px solid #bfd6c8;border-radius:12px}
+.queue-summary>strong{font-size:16px;font-weight:850;line-height:1.3}
+.queue-summary .queue-count{display:inline-flex;align-items:center;gap:9px;flex-shrink:0;padding:9px 13px;border-radius:10px;background:#153e32;color:#fff;white-space:nowrap}
+.queue-summary .queue-count b{font-size:30px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.queue-summary .queue-count span{font-size:16px;font-weight:800;color:inherit;line-height:1.2}
+.staff-shell .queue-summary{background:#e8effb;border-color:#b9cbe5}
+.staff-shell .queue-summary .queue-count{background:#183b6e;color:#fff}
+@media(max-width:380px){.queue-summary{padding:12px;gap:8px}.queue-summary>strong{font-size:15px}.queue-summary .queue-count{padding:9px 11px}}
