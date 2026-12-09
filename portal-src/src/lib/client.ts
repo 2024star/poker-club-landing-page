@@ -77,3 +77,12 @@ export async function documentBlob(memberId?:string){
  const file=await response.blob();if(!['image/jpeg','image/png','application/pdf'].includes(file.type))throw Error('Formati i dokumentit nuk pranohet.');return file;
 }
 export function watchAuth(callback:()=>void){if(!configured())return()=>{};const {data}=client().auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')window.dispatchEvent(new Event('apc-password-recovery'));setTimeout(callback,0)});return()=>data.subscription.unsubscribe()}
+
+async function adminDocumentResponse(memberId:string,side?:string){
+ const c=client();await authenticated();if(!isStaffPortal(location.pathname))throw Error('Dokumentet hapen nga paneli i administratorit.');
+ const {data}=await c.auth.getSession();
+ const response=await fetch(config()!.supabaseUrl+'/functions/v1/apc-documents',{method:'POST',headers:{Authorization:'Bearer '+data.session!.access_token,apikey:config()!.supabasePublicKey,'Content-Type':'application/json'},body:JSON.stringify({action:side?'admin_download':'admin_list',member_id:memberId,...(side?{side}:{})})});
+ if(!response.ok){const result=await response.json().catch(()=>({}));throw Error(result.error||'Dokumenti nuk u hap.');}return response;
+}
+export async function adminDocumentSides(memberId:string):Promise<string[]>{const data=await(await adminDocumentResponse(memberId)).json();if(!Array.isArray(data.sides)||!data.sides.length||data.sides.some((side:string)=>!['front','back','stored'].includes(side)))throw Error('Dokumenti nuk është i disponueshëm.');return data.sides;}
+export async function adminDocumentBlob(memberId:string,side:string):Promise<Blob>{const file=await(await adminDocumentResponse(memberId,side)).blob();if(file.size>10*1024*1024||!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type))throw Error('Formati i dokumentit nuk pranohet.');return file;}

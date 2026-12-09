@@ -18,3 +18,5 @@ Object.assign(actionNames,{identity_document_opened:'Hapi dokumentin për verifi
 Object.assign(actionNames,{queue_phone_required:'Liroi radhën: kërkohet verifikimi i telefonit'});
 
 Object.assign(actionNames,{queue_reordered:'Ndryshoi pozicionin në radhë'});
+
+Object.assign(actionNames,{admin_document_opened:'Kërkoi dokumentin e lojtarit'});
