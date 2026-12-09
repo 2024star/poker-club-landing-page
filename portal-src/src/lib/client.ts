@@ -12,6 +12,13 @@ async function authenticated(){const c=client();const {data,error}=await c.auth.
 export async function portalRequest(path:string,body?:any):Promise<any>{
  if(path==='/api/config')return {liveReady:configured(),authMode:'password',emailRecoveryReady:!!config()?.emailRecoveryEnabled,documentsReady:!!config()?.documentsEnabled,networkConfigured:false,ocrReady:true,pushReady:false,inAppAlertsReady:true,version:'1.3.0'};
  const c=client();
+ if(path==='/api/player-login'){
+  if(isStaffPortal(location.pathname))throw Error('Përdor hyrjen e stafit.');
+  const session=await c.auth.getSession();
+  const response=await fetch(config()!.supabaseUrl+'/functions/v1/apc-player-login',{method:'POST',headers:{'Content-Type':'application/json',apikey:config()!.supabasePublicKey,...(session.data.session?{Authorization:'Bearer '+session.data.session.access_token}:{})},body:JSON.stringify(body)});
+  const result=await response.json();if(!response.ok)throw Error(result.error||'Hyrja nuk u krye.');
+  if(body.action==='verify'&&result.access_token){const {error}=await c.auth.setSession(result);check(error);return {ok:true};}return result;
+ }
  if(path==='/api/auth'){
   if(body.action==='logout'){const {error}=await c.auth.signOut({scope:'local'});check(error);return {ok:true}}
   if(body.action==='register_device'){

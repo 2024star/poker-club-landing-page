@@ -1,3 +1,7 @@
 [functions.apc-documents]
 verify_jwt = true
 # The function also validates the user explicitly with auth.getUser.
+
+[functions.apc-player-login]
+# Public OTP endpoint; no session is issued before verified WhatsApp proof.
+verify_jwt = false

@@ -143,3 +143,6 @@
 .staff-shell .queue-summary{background:#e8effb;border-color:#b9cbe5}
 .staff-shell .queue-summary .queue-count{background:#183b6e;color:#fff}
 @media(max-width:380px){.queue-summary{padding:12px;gap:8px}.queue-summary>strong{font-size:15px}.queue-summary .queue-count{padding:9px 11px}}
+
+.identity-verification{padding:1.5rem;margin:1.5rem 0;border:2px solid var(--gold,#cba35c);border-radius:1rem;background:rgba(203,163,92,.08)}
+.identity-heading{display:flex;align-items:center;gap:1rem}.identity-heading h3{font-size:1.3rem;margin:0 0 .35rem}.identity-heading p{margin:0}.verify-identity-button{font-size:1.15rem;min-height:3.5rem;margin-top:1rem}.score-locked{padding:1.5rem;border:1px solid var(--gold,#cba35c);border-radius:1rem}.score-locked h2{font-size:1.4rem}.score-locked .button{margin-top:1rem}
