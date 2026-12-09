@@ -37,7 +37,7 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
   if(body.action==='login'&&isStaffPortal(location.pathname)){const response=await fetch(config()!.supabaseUrl+'/functions/v1/apc-staff-login',{method:'POST',headers:{'Content-Type':'application/json',apikey:config()!.supabasePublicKey},body:JSON.stringify({username:body.email,password:body.password})});const result=await response.json();if(!response.ok)throw Error(result.error||'Hyrja nuk u krye.');const {error}=await c.auth.setSession(result);check(error);return {ok:true}}
   if(body.action==='login'){const {error}=await c.auth.signInWithPassword({email:loginEmail(body.email),password:body.password});check(error);return {ok:true}}
   if(body.action==='reset'){if(!config()?.emailRecoveryEnabled)throw Error('Rikthimi me email aktivizohet në fazën e verifikimit. Për momentin kontakto stafin.');const {error}=await c.auth.resetPasswordForEmail(body.email.trim(),{redirectTo:location.origin+'/regjister/?recovery=1'});check(error);return {ok:true}}
-  if(body.action==='password'){validateNewPassword(String(body.password||''));await authenticated();const {error}=await c.auth.updateUser({password:body.password});check(error);await c.auth.signOut({scope:'others'});return {ok:true}}
+  if(body.action==='password'){if(isStaffPortal(location.pathname)){if(String(body.password||'').length<12||String(body.password||'').length>128)throw Error('Fjalëkalimi i stafit duhet të ketë 12–128 karaktere.');}else validateNewPassword(String(body.password||''));await authenticated();const {error}=await c.auth.updateUser({password:body.password});check(error);await c.auth.signOut({scope:'others'});return {ok:true}}
   throw Error('Veprim i panjohur.');
  }
  await authenticated();
@@ -46,6 +46,7 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
  if(path==='/api/identity-status'){const {data,error}=await c.rpc('apc_identity_status');check(error);return data;}
  if(path==='/api/identity-reviews'){const {data,error}=await c.rpc('apc_identity_reviews');check(error);return data;}
  if(path==='/api/identity-review'){const {data,error}=await c.rpc('apc_identity_review',{p_id:body.id,p_approve:body.approve,p_reason:body.reason,p_checked:body.checked});check(error);return data;}
+ if(path==='/api/admin-player'){const {data,error}=await c.rpc('apc_admin_player',{p_action:body.action,p_member:body.member_id??null,p_data:body.data??{}});check(error);return data;}
  if(path==='/api/floor-shift'){const {data,error}=await c.rpc('apc_floor_shift_action',{p_action:body.action,p_session_id:body.session_id??null,p_operator_code:body.operator_code??null,p_membership_id:body.membership_id??null});check(error);return data;}
  if(path==='/api/shift'){const {data,error}=await c.rpc('apc_shift_action',{p_action:body.action,p_shift_id:body.shift_id??null});check(error);return data;}
  if(path==='/api/shifts'){const {data,error}=await c.rpc('apc_shift_history',{p_from:body.from,p_to:body.to});check(error);return data;}
