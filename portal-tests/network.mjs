@@ -18,7 +18,7 @@ for(const id of [floor,player,admin]){
  await as(id,{'cf-connecting-ip':'192.0.2.10'});snap=await rpc('select public.apc_portal_snapshot() d');assert.equal(snap.network.allowed,true);assert.equal(snap.tables.length,1);assert.equal(snap.queue.length,1);
 }
 for(const headers of [{},{'cf-connecting-ip':'bad'},{'cf-connecting-ip':'192.0.2.10,198.51.100.1'},{'cf-connecting-ip':'192.0.2.10/24'},{'x-forwarded-for':'192.0.2.10'}]){await as(player,headers);assert.equal((await rpc('select public.apc_network_status() d')).allowed,false);await as(floor,headers);assert.equal((await rpc('select public.apc_network_status() d')).allowed,true)}
-await as(floor,{'cf-connecting-ip':'198.51.100.7'});await rpc("select public.apc_shift_action('start') d");await rpc("select public.apc_staff_table('create','{\"name\":\"Remote allowed\",\"game\":\"NLH\",\"capacity\":8}') d");
+await as(floor,{'cf-connecting-ip':'198.51.100.7'});await rpc("select public.apc_floor_shift_action('start',null,'epfloor') d");await rpc("select public.apc_staff_table('create','{\"name\":\"Remote allowed\",\"game\":\"NLH\",\"capacity\":8}') d");
 await db.exec('reset role');await db.query('delete from public.apc_staff where user_id=$1',[floor]);await as(floor,{'cf-connecting-ip':'198.51.100.7'});assert.equal((await rpc('select public.apc_network_status() d')).allowed,false);await assert.rejects(()=>rpc('select public.apc_activity(current_date,current_date) d'));
 await db.exec('reset role;set role anon');await assert.rejects(()=>rpc('select public.apc_network_status() d'));
 console.log('PASS: staff access and mutations from remote network; player hall restriction and spoof protection preserved; role revocation immediate; staff reports allowed and anonymous denial preserved.');await db.close();

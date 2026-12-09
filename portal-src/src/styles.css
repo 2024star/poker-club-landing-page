@@ -148,3 +148,5 @@
 .identity-heading{display:flex;align-items:center;gap:1rem}.identity-heading h3{font-size:1.3rem;margin:0 0 .35rem}.identity-heading p{margin:0}.verify-identity-button{font-size:1.15rem;min-height:3.5rem;margin-top:1rem}.score-locked{padding:1.5rem;border:1px solid var(--gold,#cba35c);border-radius:1rem}.score-locked h2{font-size:1.4rem}.score-locked .button{margin-top:1rem}
 
 .whatsapp-code-actions{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;width:100%;margin-top:8px}.whatsapp-code-actions>.text-button{min-width:0;text-align:left;justify-content:flex-start}.whatsapp-code-actions>.text-button:last-child{flex-shrink:0;margin-left:auto;text-align:right;justify-content:flex-end}
+
+.floor-picker{margin-top:18px;max-width:420px}.floor-on-duty{margin:16px 0}.floor-on-duty h3{font-size:22px}

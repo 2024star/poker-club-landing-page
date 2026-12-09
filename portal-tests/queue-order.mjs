@@ -9,7 +9,7 @@ for(const [i,id] of players.entries())await db.query("insert into public.apc_mem
 await db.exec("update apc_private.apc_hall_network set enabled=true,allowed_ip='192.0.2.10'");
 async function as(id){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.query("select set_config('request.headers',$1,false)",[JSON.stringify({'cf-connecting-ip':'198.51.100.7'})]);await db.exec('set role authenticated')}
 const rpc=async(sql,args=[])=>(await db.query(sql,args)).rows[0].d;
-await as(floor);await rpc("select public.apc_shift_action('start') d");const table=(await rpc("select public.apc_staff_table('create','{\"name\":\"Order table\",\"game\":\"NLH\",\"capacity\":8}') d")).table_id;
+await as(floor);await rpc("select public.apc_floor_shift_action('start',null,'epfloor') d");const table=(await rpc("select public.apc_staff_table('create','{\"name\":\"Order table\",\"game\":\"NLH\",\"capacity\":8}') d")).table_id;
 const add=async(id)=>(await rpc("select public.apc_staff_queue('enqueue',$1::jsonb) d",[JSON.stringify({member_id:id,table_id:table,present:true})])).entry_id;
 const ids=[];for(const p of players.slice(0,3))ids.push(await add(p));
 const move=(id,direction,neighbor)=>rpc('select public.apc_queue_move($1,$2,$3) d',[id,direction,neighbor]);
