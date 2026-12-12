@@ -1,11 +1,11 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const root=new URL('../../',import.meta.url),source=new URL('regjister/',root),target=new URL('stafi/',root);
 await mkdir(target,{recursive:true});
-const html=(await readFile(new URL('index.html',source),'utf8')).replace('/regjister/manifest.webmanifest','/stafi/manifest.webmanifest').replace('<title>APC · Regjistri i lojtarëve</title>','<title>APC · Stafi</title>').replace('Regjistri i lojtarëve APC. Profil personal dhe dokumente private.','APC · Hyrja e floormanit dhe administrimit.');
+const html=(await readFile(new URL('index.html',source),'utf8')).replace('/regjister/manifest.webmanifest','/stafi/manifest.webmanifest').replace('<title>MERKUR · Regjistri i lojtarëve</title>','<title>MERKUR · Stafi</title>').replace('Regjistri i lojtarëve MERKUR. Profil personal dhe dokumente private.','MERKUR · Hyrja e floormanit dhe administrimit.');
 await writeFile(new URL('index.html',target),html);
 const manifest=JSON.parse(await readFile(new URL('manifest.webmanifest',source),'utf8'));
-Object.assign(manifest,{id:'/stafi/',name:'APC · Stafi',short_name:'APC Stafi',description:'Tavolinat, radha dhe seancat e lojtarëve.',start_url:'/stafi/',scope:'/stafi/'});
+Object.assign(manifest,{id:'/stafi/',name:'MERKUR · Stafi',short_name:'MERKUR Stafi',description:'Tavolinat, radha dhe seancat e lojtarëve.',start_url:'/stafi/',scope:'/stafi/'});
 await writeFile(new URL('manifest.webmanifest',target),JSON.stringify(manifest));
 const sw=(await readFile(new URL('sw.js',source),'utf8')).replaceAll('apc-register-public-','apc-staff-public-').replaceAll('/regjister/offline.html','/stafi/offline.html').replaceAll('/regjister/manifest.webmanifest','/stafi/manifest.webmanifest').replace("url.pathname.startsWith('/regjister/')","url.pathname.startsWith('/stafi/')");
 await writeFile(new URL('sw.js',target),sw);
-await writeFile(new URL('offline.html',target),(await readFile(new URL('offline.html',source),'utf8')).replaceAll('/regjister/','/stafi/'));
+await writeFile(new URL('offline.html',target),(await readFile(new URL('offline.html',source),'utf8')).replaceAll('/regjister/','/stafi/').replaceAll('/stafi/icons/','/regjister/icons/'));

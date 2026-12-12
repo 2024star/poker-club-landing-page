@@ -31,6 +31,6 @@ export async function combineDocuments(files:File[]):Promise<File>{
   for(const file of files){const url=URL.createObjectURL(file);urls.push(url);const img=new Image();img.src=url;await img.decode();pictures.push(img);}
   const width=1600,heights=pictures.map(img=>Math.round(img.height*width/img.width));
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=heights.reduce((a,b)=>a+b,0);const ctx=canvas.getContext('2d');if(!ctx)throw Error('Fotot nuk u përgatitën.');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,canvas.height);let y=0;for(let i=0;i<pictures.length;i++){ctx.drawImage(pictures[i],0,y,width,heights[i]);y+=heights[i];}
-  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Fotot nuk u përgatitën.')),'image/jpeg',.85));if(blob.size>5242880)throw Error('Fotot së bashku duhet të jenë deri në 5 MB.');return new File([blob],'APC-ID.jpg',{type:'image/jpeg'});
+  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Fotot nuk u përgatitën.')),'image/jpeg',.85));if(blob.size>5242880)throw Error('Fotot së bashku duhet të jenë deri në 5 MB.');return new File([blob],'MERKUR-ID.jpg',{type:'image/jpeg'});
  }finally{urls.forEach(url=>URL.revokeObjectURL(url));}
 }
