@@ -1,5 +1,5 @@
 // Cache only public installation assets. Never cache APIs, documents, sessions or GL data.
-const CACHE='apc-register-public-v4-merkur-push';
+const CACHE='apc-register-public-v5-reconnect';
 const PUBLIC_ASSETS=['/regjister/offline.html','/regjister/icons/merkur-192.png','/regjister/icons/merkur-512.png','/regjister/icons/merkur-apple-touch.png','/regjister/manifest.webmanifest'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC_ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('apc-register-public-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>clients.claim()))});

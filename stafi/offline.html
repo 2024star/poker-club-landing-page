@@ -1,1 +1,22 @@
-<!doctype html><html lang="sq"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#153e32"><title>MERKUR · Pa internet</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f7f4;color:#203b32;font:16px system-ui}main{text-align:center;max-width:340px;padding:30px}img{border-radius:22px;width:80px}h1{font-size:27px}p{color:#778a70;line-height:1.8}a{display:inline-block;margin-top:15px;padding:13px 22px;background:#153e32;color:#fff;text-decoration:none;border-radius:8px}</style><main><img src="/regjister/icons/merkur-192.png" alt="MERKUR"><h1>Nuk ka lidhje interneti.</h1><p>Për pikët dhe radhën duhet internet. Pozicioni dhe seanca e konfirmuar ruhen në server; mos supozo se veprimet e padërguara janë kryer.</p><a href="/stafi/">Provo përsëri</a></main></html>
+<!doctype html><html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#153e32"><title>MERKUR · Rikthe lidhjen</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f7f4;color:#203b32;font:16px system-ui}main{text-align:center;max-width:380px;padding:28px}.brand{font-size:26px;font-weight:800;letter-spacing:.12em}h1{font-size:26px}p{color:#65785f;line-height:1.7}button,a{display:inline-block;margin-top:14px;padding:14px 22px;background:#153e32;color:#fff;text-decoration:none;border-radius:8px;border:0;font:inherit}a{background:transparent;color:#153e32;padding:8px}button:disabled{opacity:.65}</style></head><body><main data-app="/stafi/"><div class="brand">MERKUR</div><h1>App-i nuk u ngarkua.</h1><p>Po provojmë të rikthejmë lidhjen. Kontrollo Wi-Fi ose internetin celular.</p><p id="status" role="status">Të dhënat e ruajtura në server mbeten të paprekura.</p><button id="retry" type="button">Provo përsëri</button><br><a id="direct" href="https://albpoker.club/stafi/?reconnect=1">Hap hyrjen direkt</a></main><script>
+(()=>{
+ const path=document.querySelector('main').dataset.app,button=document.getElementById('retry'),status=document.getElementById('status');let running=false;
+ async function reconnect(){
+  if(running)return;running=true;button.disabled=true;status.textContent='Duke kontrolluar lidhjen…';
+  const target=new URL(path,'https://albpoker.club');target.searchParams.set('reconnect',String(Date.now()));
+  if(location.origin!==target.origin){location.replace(target.href);return}
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+  try{
+   const response=await fetch(target.href,{cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
+   const html=response.ok?await response.text():'';
+   if(!response.ok||!html.includes('id="root"')||!html.includes('/regjister/assets/'))throw Error('App unavailable');
+   if('serviceWorker'in navigator)void navigator.serviceWorker.getRegistration(path).then(reg=>reg?.update()).catch(()=>{});
+   location.replace(target.href);
+  }catch{status.textContent='Lidhja ende nuk u rikthye. Kontrollo internetin ose hap hyrjen direkt.'}
+  finally{clearTimeout(timeout);button.disabled=false;running=false}
+ }
+ button.addEventListener('click',reconnect);window.addEventListener('online',reconnect);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void reconnect()});
+ setInterval(()=>{if(document.visibilityState==='visible')void reconnect()},15000);void reconnect();
+})();
+</script></body></html>
