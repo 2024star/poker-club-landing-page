@@ -1,5 +1,5 @@
 // Cache only public installation assets. Never cache APIs, documents, sessions or GL data.
-const CACHE='apc-staff-public-v5-reconnect';
+const CACHE='apc-staff-public-v6-club-notices';
 const PUBLIC_ASSETS=['/stafi/offline.html','/regjister/icons/merkur-192.png','/regjister/icons/merkur-512.png','/regjister/icons/merkur-apple-touch.png','/stafi/manifest.webmanifest'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC_ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('apc-staff-public-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>clients.claim()))});
@@ -28,7 +28,7 @@ self.addEventListener('message',event=>{
    const owner=event.data.owner;if(owner!==null&&!/^[0-9a-f-]{36}$/i.test(owner))throw Error();const p=event.data.prefs;
    const previous=await pushBinding();await pushBinding(owner?{owner,enabled:p?.enabled===true,sound:p?.sound===true,vibration:p?.vibration===true}:null);
    if(!owner||!p?.enabled||previous?.owner!==owner){const notifications=await self.registration.getNotifications();notifications.forEach(n=>n.close())}
-   event.ports[0]?.postMessage({ok:true});
+   event.ports[0]?.postMessage({ok:true,noticeReady:true});
   }catch{event.ports[0]?.postMessage({ok:false})}
  })());
 });
@@ -37,16 +37,19 @@ self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   let call;try{call=event.data?.json()}catch{return}
   const expiry=Date.parse(call?.expires_at||'');
-  if(call?.type!=='player_called'||!/^[0-9a-f-]{36}$/i.test(call.entry_id||'')||!Number.isFinite(expiry)||expiry<=Date.now())return;
+  const notice=call?.type==='club_notice',called=call?.type==='player_called',id=notice?call.broadcast_id:call?.entry_id;
+  if((!notice&&!called)||!/^[0-9a-f-]{36}$/i.test(id||'')||!Number.isFinite(expiry)||expiry<=Date.now())return;
+  if(notice&&(typeof call.title!=='string'||call.title.length<2||call.title.length>80||typeof call.body!=='string'||call.body.length<2||call.body.length>500))return;
   const binding=await pushBinding();if(!binding?.enabled||binding.owner!==call.player_id)return;
   const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
   const foreground=windows.some(client=>{const u=new URL(client.url);return u.origin===self.location.origin&&u.pathname.startsWith('/regjister/')&&client.visibilityState==='visible'});
-  const sound=!foreground&&binding.sound&&call.sound===true;
-  await self.registration.showNotification('MERKUR · Është radha jote',{
-   body:'Stafi të ka thirrur. Hape app-in dhe paraqitu te floormani.',tag:'merkur-call-'+call.entry_id,
+  const sound=(!foreground||notice)&&binding.sound&&call.sound===true;
+  await self.registration.showNotification(notice?'MERKUR · '+call.title:'MERKUR · Është radha jote',{
+   body:notice?call.body:'Stafi të ka thirrur. Hape app-in dhe paraqitu te floormani.',tag:(notice?'merkur-notice-':'merkur-call-')+id,
    icon:'/regjister/icons/merkur-192.png',badge:'/regjister/icons/merkur-192.png',silent:!sound,
    ...(sound?{vibrate:binding.vibration&&call.vibration===true?[250,120,250,120,400]:[]}:{}),
-   timestamp:Date.parse(call.called_at)||Date.now(),data:{entry_id:call.entry_id,expires_at:call.expires_at},requireInteraction:true
+   timestamp:Date.parse(notice?call.sent_at:call.called_at)||Date.now(),data:{type:call.type,entry_id:call.entry_id,broadcast_id:call.broadcast_id,expires_at:call.expires_at},requireInteraction:true
   });
+  if(notice)for(const client of windows){const u=new URL(client.url);if(u.origin===self.location.origin&&u.pathname.startsWith('/regjister/'))client.postMessage({type:'MERKUR_CLUB_NOTICE',player_id:call.player_id,title:call.title,body:call.body})}
  })());
 });
