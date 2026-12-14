@@ -1,12 +1,23 @@
 // Cache only public installation assets. Never cache APIs, documents, sessions or GL data.
-const CACHE='apc-staff-public-v8-queue-push';
+const CACHE='apc-staff-public-v9-seated-time';
 const PUBLIC_ASSETS=['/stafi/offline.html','/regjister/icons/merkur-192.png','/regjister/icons/merkur-512.png','/regjister/icons/merkur-apple-touch.png','/stafi/manifest.webmanifest'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC_ASSETS)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('apc-staff-public-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>clients.claim()))});
+self.addEventListener('activate',event=>{event.waitUntil((async()=>{
+ await Promise.all((await caches.keys()).filter(key=>key.startsWith('apc-staff-public-')&&key!==CACHE).map(key=>caches.delete(key)));
+ await clients.claim();
+ // One-time migration: installed windows can retain a ten-minute-old HTML page.
+ // Navigate once to a versioned URL; authentication and push bindings stay intact.
+ const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
+ await Promise.allSettled(windows.map(client=>{
+  const url=new URL(client.url);
+  if(url.origin!==self.location.origin||!['/stafi/','/stafi/index.html','/stafi'].includes(url.pathname)||url.searchParams.get('app_version')==='seated24-v2')return;
+  url.pathname='/stafi/index.html';url.searchParams.set('app_version','seated24-v2');return client.navigate(url.href);
+ }));
+})())});
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
  if(url.origin!==self.location.origin||event.request.method!=='GET'||(!url.pathname.startsWith('/stafi/')))return;
- if(event.request.mode==='navigate'){event.respondWith(fetch(url.pathname==='/stafi/'?new URL('index.html'+url.search,url).href:event.request).catch(()=>caches.match('/stafi/offline.html')));return;}
+ if(event.request.mode==='navigate'){event.respondWith(fetch(url.pathname==='/stafi/'?new URL('index.html'+url.search,url).href:event.request,{cache:'no-store'}).catch(()=>caches.match('/stafi/offline.html')));return;}
  if(PUBLIC_ASSETS.includes(url.pathname)){event.respondWith(caches.match(event.request).then(hit=>hit||fetch(event.request)));}
 });
 

@@ -12,7 +12,7 @@ export function seatedClock(value) {
 }
 export function updateSeatedTimes(root) {
   for (const span of root.querySelectorAll('.seated-elapsed')) {
-    const node = span.firstChild;
+    const node = Array.from(span.childNodes).find(n => n.nodeType === 3 && /^\d+( min nga ulja)?$/.test(n.data));
     if (node?.nodeType !== 3) continue;
     const match = node.data.match(/^(\d+)( min nga ulja)?$/);
     if (!match) continue;
@@ -20,7 +20,7 @@ export function updateSeatedTimes(root) {
     if (value !== node.data) node.data = value;
   }
   for (const time of root.querySelectorAll('time.seated-time[datetime]')) {
-    const node = time.firstChild, value = seatedClock(time.getAttribute('datetime'));
+    const node = Array.from(time.childNodes).find(n => n.nodeType === 3), value = seatedClock(time.getAttribute('datetime'));
     if (node?.nodeType === 3 && value && node.data !== value) node.data = value;
   }
 }
