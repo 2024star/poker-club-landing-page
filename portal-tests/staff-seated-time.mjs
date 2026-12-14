@@ -19,7 +19,7 @@ vm.runInNewContext(worker,{URL,Promise,
  self:{location:{origin:'https://albpoker.club',pathname:'/stafi/sw.js'},addEventListener:(type,fn)=>{(handlers[type]||=[]).push(fn);}},
  caches:{keys:async()=>['apc-staff-public-v8-queue-push','apc-register-public-v8'],delete:async name=>{deleted.push(name);return true;}},
  clients:{claim:async()=>{claimed=true;},matchAll:async()=>[
-  {url:'https://albpoker.club/stafi/index.html',navigate:async url=>navigation.push(url)},
+  {url:'https://albpoker.club/stafi/index.html',navigate:url=>{navigation.push(url);return new Promise(()=>{});}},
   {url:'https://albpoker.club/stafi/index.html?app_version=seated24-v2',navigate:async()=>{throw Error('Must not loop');}},
   {url:'https://albpoker.club/regjister/',navigate:async()=>{throw Error('Must not reload players');}}
  ]},fetch:async(url,options)=>{requests.push({url:String(url),options});return {ok:true};}

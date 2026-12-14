@@ -8,11 +8,13 @@ self.addEventListener('activate',event=>{event.waitUntil((async()=>{
  // One-time migration: installed windows can retain a ten-minute-old HTML page.
  // Navigate once to a versioned URL; authentication and push bindings stay intact.
  const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
- await Promise.allSettled(windows.map(client=>{
+ for(const client of windows){
   const url=new URL(client.url);
-  if(url.origin!==self.location.origin||!['/stafi/','/stafi/index.html','/stafi'].includes(url.pathname)||url.searchParams.get('app_version')==='seated24-v2')return;
-  url.pathname='/stafi/index.html';url.searchParams.set('app_version','seated24-v2');return client.navigate(url.href);
- }));
+  if(url.origin!==self.location.origin||!['/stafi/','/stafi/index.html','/stafi'].includes(url.pathname)||url.searchParams.get('app_version')==='seated24-v2')continue;
+  url.pathname='/stafi/index.html';url.searchParams.set('app_version','seated24-v2');
+  // Do not hold activation open while navigation waits for this worker.
+  client.navigate(url.href).catch(()=>{});
+ }
 })())});
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
