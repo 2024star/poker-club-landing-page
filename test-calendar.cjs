@@ -14,20 +14,24 @@ assert.match(rows[0], /Turne 20\.000 i garantuar/);
 assert.match(rows[0], /Hyrja falas/);
 assert.match(rows[0], /18:00/);
 
-assert.match(rows[1], /data-date="2026-11-04"/);
-assert.match(rows[1], /4 nëntor 2026/);
-assert.match(rows[1], /Special Event 5M/);
+assert.match(rows[1], /data-date="2026-12-15"/);
+assert.match(rows[1], /15 dhjetor 2026/);
+assert.match(rows[1], /E Marta Zjarr · 3M GRT/);
+assert.match(rows[1], /E martë/);
+assert.match(rows[1], /25\+5/);
 assert.match(rows[1], /18:00/);
 assert.doesNotMatch(rows[1], /falas/i);
 
-assert.match(rows[2], /data-date="2026-12-02"/);
-assert.match(rows[2], /2 dhjetor 2026/);
-assert.match(rows[2], /Special Event 5M/);
+assert.match(rows[2], /data-date="2026-12-18"/);
+assert.match(rows[2], /18 dhjetor 2026/);
+assert.match(rows[2], /E Premte Super · 5M GRT/);
+assert.match(rows[2], /E premte/);
+assert.match(rows[2], /45\+5/);
 assert.match(rows[2], /18:00/);
 assert.doesNotMatch(rows[2], /falas/i);
 
 assert.match(html, /Deri më 31 dhjetor 2026/);
-assert.match(html, /Turneu ditor nuk aplikohet më 4 nëntor dhe 2 dhjetor 2026\./);
+assert.match(html, /Orari i turneve është sipas orës lokale të Tiranës\./);
 assert.match(html, /href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;destination=41\.3203651%2C19\.814634&amp;travelmode=driving"/);
 assert.match(html, />Drive to location ↗/);
 assert.match(styles, /\.brand img\{display:block;width:128px;height:auto;/);
@@ -45,4 +49,4 @@ vm.runInNewContext(script, {
 });
 assert.equal(year.textContent, '2026');
 
-console.log('PASS: compact three-row schedule, exact event facts, special-event exclusions, unchanged directions link');
+console.log('PASS: compact three-row schedule, exact event facts, special-event details, unchanged directions link');
