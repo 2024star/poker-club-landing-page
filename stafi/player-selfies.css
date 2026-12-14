@@ -1,0 +1,3 @@
+.app-presence[data-avatar-for]{width:32px;height:32px;min-width:32px;align-self:center;overflow:hidden;border-radius:50%;background:#e9edf1;vertical-align:middle}
+.app-presence[data-avatar-for]>.app-presence-dot{display:none}
+.staff-selfie-avatar{display:block;width:32px;height:32px;object-fit:cover;border-radius:50%;border:1px solid #cbd5e1}
