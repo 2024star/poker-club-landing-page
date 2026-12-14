@@ -1,0 +1,2 @@
+/* Keep automatic queue push registration active without a visible status card. */
+.staff-queue-notifications{display:none}
