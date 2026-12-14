@@ -1,5 +1,5 @@
 // Cache only public installation assets. Never cache APIs, documents, sessions or GL data.
-const CACHE='apc-staff-public-v7-explicit-entry';
+const CACHE='apc-staff-public-v8-queue-push';
 const PUBLIC_ASSETS=['/stafi/offline.html','/regjister/icons/merkur-192.png','/regjister/icons/merkur-512.png','/regjister/icons/merkur-apple-touch.png','/stafi/manifest.webmanifest'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC_ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('apc-staff-public-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>clients.claim()))});
@@ -51,5 +51,31 @@ self.addEventListener('push',event=>{
    timestamp:Date.parse(notice?call.sent_at:call.called_at)||Date.now(),data:{type:call.type,entry_id:call.entry_id,broadcast_id:call.broadcast_id,expires_at:call.expires_at},requireInteraction:true
   });
   if(notice)for(const client of windows){const u=new URL(client.url);if(u.origin===self.location.origin&&u.pathname.startsWith('/regjister/'))client.postMessage({type:'MERKUR_CLUB_NOTICE',player_id:call.player_id,title:call.title,body:call.body})}
+ })());
+});
+
+// Staff-only Push receiver. No auth tokens or player financial data are stored here.
+function staffBinding(value){return new Promise((resolve,reject)=>{
+ const request=indexedDB.open('merkur-staff-push-device',1);
+ request.onupgradeneeded=()=>request.result.createObjectStore('settings');request.onerror=()=>reject(Error('Device settings unavailable'));
+ request.onsuccess=()=>{const db=request.result,writing=value!==undefined,tx=db.transaction('settings',writing?'readwrite':'readonly'),store=tx.objectStore('settings');let result;
+ const op=writing?store.put(value,'binding'):store.get('binding');op.onsuccess=()=>{result=op.result};tx.oncomplete=()=>{db.close();resolve(writing?value:result)};tx.onerror=()=>{db.close();reject(Error('Device settings unavailable'))}};
+})}
+self.addEventListener('message',event=>{
+ if(event.data?.type!=='MERKUR_STAFF_PUSH_BIND'||self.location.pathname!=='/stafi/sw.js')return;
+ event.waitUntil((async()=>{try{
+ const source=event.source?.id&&await clients.get(event.source.id);if(!source)throw Error();const url=new URL(source.url);if(url.origin!==self.location.origin||!url.pathname.startsWith('/stafi/'))throw Error();
+ const owner=event.data.owner;if(owner!==null&&!/^[0-9a-f-]{36}$/i.test(owner))throw Error();
+ const old=await staffBinding();await staffBinding(owner?{owner}:null);
+ if(!owner||old?.owner!==owner)(await self.registration.getNotifications()).forEach(n=>n.close());event.ports[0]?.postMessage({ok:true});
+ }catch{event.ports[0]?.postMessage({ok:false})}})());
+});
+self.addEventListener('push',event=>{
+ if(self.location.pathname!=='/stafi/sw.js')return;
+ event.waitUntil((async()=>{
+ let arrival;try{arrival=event.data?.json()}catch{return}
+ if(arrival?.type!=='staff_queue_joined'||!/^[0-9a-f-]{36}$/i.test(arrival.entry_id||'')||!Number.isFinite(Date.parse(arrival.expires_at))||Date.parse(arrival.expires_at)<=Date.now()||typeof arrival.body!=='string'||arrival.body.length<2||arrival.body.length>200)return;
+ const binding=await staffBinding();if(!binding?.owner||binding.owner!==arrival.player_id)return;
+ await self.registration.showNotification('MERKUR · Lojtar i ri në radhë',{body:arrival.body,tag:'merkur-staff-queue-'+arrival.entry_id,icon:'/regjister/icons/merkur-192.png',badge:'/regjister/icons/merkur-192.png',silent:false,vibrate:[200,100,200],timestamp:Date.parse(arrival.event_at)||Date.now(),data:{type:'staff_queue_joined'},requireInteraction:true});
  })());
 });
