@@ -26,6 +26,27 @@ export async function recoverPlayerPush(d) {
   return ready?'ready':'upgrade';
 }
 
+// Native permission still requires a direct gesture. No app activation button
+// is required: the first normal interaction starts the one-time phone prompt.
+export function installDefaultPushPermission(d){
+ let pending=false,stopped=false;
+ function gesture(event){
+  const actor=d.actor();
+  if(stopped||pending||!event.isTrusted||!actor||d.prefs(actor).enabled===false||d.permission()!=='default'||d.asked(actor))return;
+  // The existing settings control handles its own explicit user action.
+  if(event.target?.closest?.('.call-alert-settings button'))return;
+  let request;
+  try{request=d.requestPermission();}catch{return;}
+  pending=true;
+  Promise.resolve(request).then(permission=>{
+   d.markAsked(actor);
+   if(!stopped&&d.actor()===actor&&d.prefs(actor).enabled!==false&&permission==='granted')return d.recover();
+  }).catch(()=>{}).finally(()=>{pending=false;});
+ }
+ d.document.addEventListener('click',gesture,true);d.document.addEventListener('keydown',gesture,true);
+ return ()=>{stopped=true;d.document.removeEventListener('click',gesture,true);d.document.removeEventListener('keydown',gesture,true);};
+}
+
 if(typeof window!=='undefined'&&location.pathname.startsWith('/regjister/')&&window.isSecureContext&&'PushManager' in window&&'Notification' in window&&'serviceWorker' in navigator){
   const config=window.APC_CONFIG;
   function session(){try{const s=JSON.parse(localStorage.getItem('apc.portal.auth.v1')||'null');return s?.user?.id&&s.access_token&&s.expires_at>Date.now()/1000+15?s:null;}catch{return null;}}
@@ -50,10 +71,17 @@ if(typeof window!=='undefined'&&location.pathname.startsWith('/regjister/')&&win
     if(busy||document.visibilityState!=='visible'||!deps.actor()||Notification.permission!=='granted')return;
     if(lastActor===deps.actor()&&Date.now()-lastReady<60000)return;
     busy=true;
-    try{const actor=deps.actor();if(await recoverPlayerPush(deps)==='ready'){lastActor=actor;lastReady=Date.now();}}
+    try{const actor=deps.actor();if(await recoverPlayerPush(deps)==='ready'){// The existing portal re-reads the real subscription on this event.
+      // Notify it after recovery so its opt-out control reflects the device.
+      navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));lastActor=actor;lastReady=Date.now();}}
     catch{/* Retry on focus/connection/interaction; never change consent or log tokens. */}
     finally{busy=false;}
   }
+  installDefaultPushPermission({actor:deps.actor,prefs,permission:()=>Notification.permission,
+    requestPermission:()=>Notification.requestPermission(),document,recover,
+    asked:actor=>{try{return sessionStorage.getItem('merkur.player.push.permission.v1.'+actor)==='1';}catch{return false;}},
+    markAsked:actor=>{try{sessionStorage.setItem('merkur.player.push.permission.v1.'+actor,'1');}catch{}}
+  });
   window.addEventListener('focus',recover);window.addEventListener('online',recover);
   document.addEventListener('visibilitychange',recover);document.addEventListener('click',recover,true);
   navigator.serviceWorker.addEventListener('controllerchange',()=>{lastReady=0;void recover();});

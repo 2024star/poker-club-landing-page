@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import vm from 'node:vm';
 const root=new URL('../',import.meta.url),source=await readFile(new URL('regjister/push-recovery.js',root),'utf8');
-const {recoverPlayerPush}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {recoverPlayerPush,installDefaultPushPermission}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 function fixture(expired=false){
  const calls=[];let actor='player',sub={endpoint:'old',toJSON:()=>({endpoint:'old'}),unsubscribe:async()=>calls.push('unsubscribe')};
  const d={actor:()=>actor,permission:()=> 'granted',prefs:()=>({enabled:true,sound:true,vibration:true}),key:k=>k,
@@ -21,6 +21,30 @@ for(const mode of ['permission','prefs','actor']){
 {
  const f=fixture(true),rpc=f.d.rpc;f.d.rpc=async(...args)=>{const result=await rpc(...args);f.setActor('other-player');return result;};
  assert.equal(await recoverPlayerPush(f.d),'changed');assert.ok(!f.calls.includes('unsubscribe'));assert.ok(!f.calls.includes('apc_push_register'));
+}
+// Installation defaults: prompt once from a trusted gesture, then recover
+// without requiring the player to press an app activation button.
+function promptFixture(permission='default',enabled=true){
+ const handlers={},calls=[];let actor='player',asked=false;
+ const d={actor:()=>actor,permission:()=>permission,prefs:()=>({enabled}),asked:()=>asked,markAsked:()=>{asked=true;},
+ requestPermission:()=>{calls.push('permission');permission='granted';return Promise.resolve('granted');},recover:()=>{calls.push('recover');},
+ document:{addEventListener:(k,fn)=>{handlers[k]=fn;},removeEventListener:k=>delete handlers[k]}};
+ const stop=installDefaultPushPermission(d);return {d,handlers,calls,stop,setActor:a=>{actor=a;}};
+}
+const settle=async()=>{for(let i=0;i<10;i++)await Promise.resolve();};
+{
+ const f=promptFixture();f.handlers.click({isTrusted:false});assert.equal(f.calls.length,0);
+ f.handlers.click({isTrusted:true});assert.equal(f.calls[0],'permission');f.handlers.keydown({isTrusted:true});await settle();assert.deepEqual(f.calls,['permission','recover']);
+ f.stop();assert.equal(Object.keys(f.handlers).length,0);
+}
+for(const [permission,enabled] of [['denied',true],['granted',true],['default',false]]){
+ const f=promptFixture(permission,enabled);f.handlers.click({isTrusted:true});await settle();assert.equal(f.calls.length,0);
+}
+{
+ const f=promptFixture();f.handlers.click({isTrusted:true});f.setActor('other-player');await settle();assert.deepEqual(f.calls,['permission']);
+}
+{
+ const f=promptFixture();f.handlers.click({isTrusted:true,target:{closest:()=>({})}});await settle();assert.equal(f.calls.length,0);
 }
 // Simulate a fresh worker awakened by Web Push: no app windows, Wi-Fi or API.
 const handlers={},shown=[];const context=vm.createContext({URL,Date,Promise,binding:{owner:'player',enabled:true,sound:true,vibration:true},
