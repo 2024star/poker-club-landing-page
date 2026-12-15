@@ -5,3 +5,6 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .club-intro{padding:36px 0 28px;border-bottom:1px solid var(--line)}.club-type{font-size:16px;font-weight:700;color:var(--muted);margin-bottom:10px}.club-intro h1{font-size:clamp(28px,5vw,42px);line-height:1.15}.free-entry{display:inline-block;margin-top:16px;padding:8px 16px;border-radius:6px;background:var(--green);color:#fff;font-size:16px;font-weight:700}
+
+/* Keep the hall-only registration link hidden before a successful network check. */
+#registration-link[hidden]{display:none!important}
