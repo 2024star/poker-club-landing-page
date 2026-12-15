@@ -26,16 +26,55 @@ export function drawWheel(badges,doc=document){
 
 export function createMerkurView({document:doc=document,staff=false,api,now=()=>Date.now(),reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches}){
  const node=(tag,attrs={},...children)=>{const e=doc.createElement(tag);for(const [key,value]of Object.entries(attrs)){if(key==='class')e.className=value;else if(key==='value')e.value=value;else if(key==='checked')e.checked=value;else e.setAttribute(key,String(value));}for(const child of children.flat())if(child!==null&&child!==undefined)e.append(typeof child==='string'?doc.createTextNode(child):child);return e;};
- const wrap=node('div',{class:'merkur-view'}),notice=node('p',{class:'merkur-status',role:'status','aria-live':'polite'});let state=null,disposed=false,rotation=0,timer=null;
+ const wrap=node('div',{class:'merkur-view'}),notice=node('p',{class:'merkur-status',role:'status','aria-live':'polite'});let state=null,disposed=false,rotation=0,timer=null,expiryTimer=null,refreshing=false,serverOffset=0;
  const formatDay=value=>new Intl.DateTimeFormat('sq-AL',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Tirane'}).format(new Date(value+'T12:00:00Z'));
  const fail=error=>{notice.textContent=error?.message||'Nuk u ngarkua. Provo përsëri.';notice.classList.add('merkur-error');};
  const legend=badges=>node('div',{class:'merkur-legend'},badges.map((b,i)=>node('div',{},node('span',{class:'merkur-color',style:'background:'+COLORS[i%COLORS.length]}),node('span',{},(SYMBOLS[b.symbol]||'✨')+' '+b.title))));
- const award=(spin,headline)=>spin.won===false?node('div',{class:'merkur-ready merkur-no-win'},node('span',{},'Herën tjetër'),node('p',{},'Sot nuk doli distinktiv. Mund të provosh nesër brenda periudhës.')):node('div',{class:'merkur-award'},node('span',{class:'merkur-award-icon','aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('div',{},node('small',{},headline),node('strong',{},spin.title),node('span',{},spin.selection==='manual'?'Distinktiv virtual · Caktuar nga administratori':'Distinktiv virtual në profilin tënd')));
- function personalHistory(history){return node('section',{class:'merkur-history'},node('h3',{},'Rrotullimet e mia'),history.length?node('div',{class:'merkur-history-list'},history.map(spin=>node('div',{class:'merkur-history-item'},node('span',{'aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('strong',{},spin.won===false?'Pa distinktiv':spin.title),node('time',{datetime:spin.day},formatDay(spin.day))))):node('p',{class:'merkur-muted'},'Distinktivi yt i parë do të shfaqet këtu.'));}
+ const formatExpiry=value=>new Intl.DateTimeFormat('sq-AL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/Tirane'}).format(new Date(value));
+ const isExpired=spin=>spin.won!==false&&!spin.redeemed_at&&(spin.status==='expired'||(spin.expires_at&&Date.parse(spin.expires_at)<=now()+serverOffset));
+ const badgeState=spin=>spin.redeemed_at||spin.status==='used'?'I përdorur':isExpired(spin)?'I skaduar':spin.expires_at?'Vlen deri '+formatExpiry(spin.expires_at):'Distinktiv virtual';
+ const award=(spin,headline)=>spin.won===false?node('div',{class:'merkur-ready merkur-no-win'},node('span',{},'Herën tjetër'),node('p',{},'Sot nuk doli distinktiv. Mund të provosh nesër brenda periudhës.')):node('div',{class:'merkur-award'+(spin.redeemed_at?' merkur-used':'')},node('span',{class:'merkur-award-icon','aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('div',{},node('small',{},headline),node('strong',{},spin.title),node('span',{class:'merkur-badge-state'},badgeState(spin))));
+ function personalHistory(history){const visible=history.filter(spin=>!isExpired(spin));return node('section',{class:'merkur-history'},node('h3',{},'Rrotullimet e mia'),visible.length?node('div',{class:'merkur-history-list'},visible.map(spin=>node('div',{class:'merkur-history-item'+(spin.redeemed_at?' merkur-used':'')},node('span',{'aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('div',{},node('strong',{},spin.won===false?'Pa distinktiv':spin.title),spin.won!==false?node('small',{class:'merkur-badge-state'},badgeState(spin)):null),node('time',{datetime:spin.day},formatDay(spin.day))))):node('p',{class:'merkur-muted'},'Ende pa distinktive.'));}
+ function scheduleExpiry(){
+  clearTimeout(expiryTimer);if(staff)return;
+  const deadlines=[state?.today,...(state?.history||[])].filter(spin=>spin&&spin.won!==false&&!spin.redeemed_at&&spin.expires_at).map(spin=>Date.parse(spin.expires_at)).filter(value=>value>now()+serverOffset);
+  if(deadlines.length)expiryTimer=setTimeout(()=>{if(!disposed){renderPlayer();void refresh();}},Math.max(1,Math.min(...deadlines)-now()-serverOffset+20));
+ }
+ function staffAwards(){
+  const section=node('section',{class:'merkur-staff-awards merkur-history'},node('h3',{},'Distinktivet e fituara'));
+  const available=(state.awards||[]).filter(item=>!isExpired(item));
+  if(!available.length)section.append(node('p',{class:'merkur-muted'},'Nuk ka distinktive për përdorim.'));
+  for(const item of available){
+   const use=node('button',{type:'button',class:'merkur-primary merkur-redeem'},'Përdor distinktivin');
+   const card=node('article',{class:'merkur-redemption'},node('span',{'aria-hidden':'true'},SYMBOLS[item.symbol]||'✨'),node('div',{},node('strong',{},item.alias||item.full_name),item.alias&&item.full_name?node('small',{},item.full_name):null,node('span',{},item.title),node('time',{datetime:item.expires_at},'Vlen deri '+formatExpiry(item.expires_at))),use);
+   use.addEventListener('click',async()=>{
+    if(use.disabled||disposed)return;use.disabled=true;notice.textContent='';
+    try{const response=await api('staff','redeem',{spin_id:item.id});if(disposed)return;state={...response,rules:state.rules};syncClock();wrap.querySelector('.merkur-staff-awards')?.replaceWith(staffAwards());wrap.querySelector('.merkur-staff-history')?.replaceWith(staffHistory());}
+    catch(error){if(!disposed){fail(error);use.disabled=false;void refresh();}}
+   });section.append(card);
+  }
+  return section;
+ }
+ function staffHistory(){
+  const history=node('section',{class:'merkur-history merkur-staff-history'},node('h3',{},'Rrotullimet e fundit'));
+  if(state.history.length)history.append(node('div',{class:'merkur-history-list'},state.history.map(item=>node('div',{class:'merkur-history-item'},node('span',{'aria-hidden':'true'},SYMBOLS[item.symbol]||'✨'),node('div',{},node('strong',{},item.alias||item.full_name),node('small',{},item.title||'Pa distinktiv'),item.won?node('small',{class:'merkur-badge-state'},badgeState(item)):null),node('time',{datetime:item.day},formatDay(item.day))))));
+  else history.append(node('p',{class:'merkur-muted'},'Ende pa rrotullime.'));
+  return history;
+ }
+ function syncClock(){if(state?.server_time)serverOffset=Date.parse(state.server_time)-now();}
+ async function refresh(){
+  if(disposed||refreshing)return;refreshing=true;
+  try{
+   const response=await api(staff?'staff':'player','state');if(disposed)return;
+   state=staff?{...response,rules:state?.rules}:response;syncClock();
+   if(staff){wrap.querySelector('.merkur-staff-awards')?.replaceWith(staffAwards());wrap.querySelector('.merkur-staff-history')?.replaceWith(staffHistory());}
+   else if(!timer)renderPlayer();
+  }catch{}finally{refreshing=false;}
+ }
  async function load(){
   if(disposed)return;
   notice.textContent='Duke ngarkuar…';notice.classList.remove('merkur-error');
-  try{const result=staff?await Promise.all([api('staff','state'),api('rules','state')]).then(([base,rules])=>({...base,rules})):await api('player','state');if(disposed)return;state=result;notice.textContent='';staff?renderStaff():renderPlayer();}catch(e){if(!disposed)fail(e);}
+  try{const result=staff?await Promise.all([api('staff','state'),api('rules','state')]).then(([base,rules])=>({...base,rules})):await api('player','state');if(disposed)return;state=result;syncClock();notice.textContent='';staff?renderStaff():renderPlayer();}catch(e){if(!disposed)fail(e);}
  }
  function frame(){wrap.replaceChildren(notice);}
  function renderPlayer(){
@@ -47,14 +86,14 @@ export function createMerkurView({document:doc=document,staff=false,api,now=()=>
   spin.disabled=!!data.today||!badges.length||data.can_spin===false;
   wheelBox.append(pointer,svg,spin);
   const details=node('div',{class:'merkur-details'}),result=node('div',{'aria-live':'polite','aria-atomic':'true'});
-  if(data.today)result.append(award(data.today,'DISTINKTIVI YT SOT'));
+  if(data.today&&!isExpired(data.today))result.append(award(data.today,'DISTINKTIVI YT SOT'));
   details.append(result,node('p',{class:'merkur-fineprint'},'Distinktivet janë simbole virtuale pa vlerë monetare.'),legend(badges));
-  layout.append(wheelBox,details);const history=personalHistory(data.history||[]);wrap.append(heading,layout,history);
+  layout.append(wheelBox,details);const history=personalHistory(data.history||[]);wrap.append(heading,layout,history);scheduleExpiry();
   spin.addEventListener('click',async()=>{
    if(spin.disabled||disposed)return;
    spin.disabled=true;notice.textContent='Duke rrotulluar Merkurin…';notice.classList.remove('merkur-error');
    try{
-    const response=await api('player','spin');if(disposed)return;state=response;
+    const response=await api('player','spin');if(disposed)return;state=response;syncClock();
     if(response.already_spun){notice.textContent='Rrotullimi i sotëm është regjistruar tashmë.';renderPlayer();return;}
     const index=response.badges.findIndex(b=>b.id===(response.today.won===false?'none':response.today.badge_id));
     if(index<0)throw Error('Rifresko për të parë distinktivin e ruajtur.');
@@ -63,7 +102,7 @@ export function createMerkurView({document:doc=document,staff=false,api,now=()=>
     // Establish the initial transform before the transition. No local draw is used.
     void svg.getBoundingClientRect();svg.style.transition=duration?'transform 3.9s cubic-bezier(.12,.72,.12,1)':'none';
     rotation=wheelRotation(index,response.badges.length,rotation);svg.style.transform='rotate('+rotation+'deg)';
-    timer=setTimeout(()=>{if(disposed)return;notice.textContent=response.today.won===false?'Rrotullimi i sotëm u regjistrua.':'Distinktivi u ruajt në profilin tënd.';result.replaceChildren(award(response.today,'SOT FITOVE'));history.replaceWith(personalHistory(response.history||[]));spin.querySelector('strong').textContent='U krye';details.querySelector('.merkur-legend').replaceWith(legend(response.badges));},duration+30);
+    timer=setTimeout(()=>{timer=null;if(disposed)return;notice.textContent=response.today.won===false?'Rrotullimi i sotëm u regjistrua.':'Distinktivi u ruajt në profilin tënd.';result.replaceChildren(award(response.today,'SOT FITOVE'));history.replaceWith(personalHistory(response.history||[]));spin.querySelector('strong').textContent='U krye';details.querySelector('.merkur-legend').replaceWith(legend(response.badges));scheduleExpiry();},duration+30);
    }catch(error){
     if(disposed)return;
     fail(error);
@@ -74,7 +113,7 @@ export function createMerkurView({document:doc=document,staff=false,api,now=()=>
   });
  }
  function renderStaff(){
-  frame();const data=state,active=data.badges.filter(b=>b.enabled);
+  frame();const data=state;wrap.append(staffAwards());
   wrap.append(createRulesPanel({document:doc,data:state.rules,badges:data.badges,api,onChange:next=>{state.rules=next;}}));
   wrap.append(node('div',{class:'merkur-intro'},node('span',{class:'merkur-eyebrow'},'MENAXHIMI NGA STAFI'),node('h2',{},'Distinktivet e Merkurit'),node('p',{},'Vendos emrat dhe simbolet virtuale që administratori mund të përdorë në periudhat e fitimit. Deri në 8 aktive.')));
   const stat=node('div',{class:'merkur-staff-stat'},node('strong',{},String(data.today_count)),node('span',{},'rrotullime sot'));
@@ -95,13 +134,10 @@ export function createMerkurView({document:doc=document,staff=false,api,now=()=>
    try{const response=await api('staff','save',{id:editing?.id||null,expected_updated_at:editing?.updated_at||null,title:title.value.trim(),symbol:symbol.value,enabled:enabled.checked});if(disposed)return;state={...response,rules:state.rules};renderStaff();notice.textContent='Distinktivi u ruajt.';}catch(e){if(!disposed){fail(e);save.disabled=false;}}
   });
   wrap.append(stat,form,cards,node('p',{class:'merkur-fineprint'},'Vetëm distinktive virtuale pa vlerë monetare. Ndryshimet nuk ndryshojnë periudhat dhe rezultatet e ruajtura.'));
-  const history=node('section',{class:'merkur-history'},node('h3',{},'Rrotullimet e fundit'));
-  if(data.history.length)history.append(node('div',{class:'merkur-history-list'},data.history.map(item=>node('div',{class:'merkur-history-item'},node('span',{'aria-hidden':'true'},SYMBOLS[item.symbol]||'✨'),node('div',{},node('strong',{},item.alias||item.full_name),node('small',{},item.title||'Pa distinktiv')),node('time',{datetime:item.day},formatDay(item.day))))));
-  else history.append(node('p',{class:'merkur-muted'},'Ende pa rrotullime.'));
-  wrap.append(history);
+  wrap.append(staffHistory());
  }
  wrap.append(notice);void load();
- return {element:wrap,reload:load,dispose(){disposed=true;clearTimeout(timer);},get state(){return state;}};
+ return {element:wrap,reload:load,refresh,dispose(){disposed=true;clearTimeout(timer);clearTimeout(expiryTimer);},get state(){return state;}};
 }
 
 if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pathname.startsWith(path))){
@@ -141,7 +177,7 @@ if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pa
  }
  let queued=false;const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;ensureMenus();});};
  new MutationObserver(schedule).observe(document.getElementById('root'),{subtree:true,childList:true});
- window.addEventListener('focus',ensureMenus);window.addEventListener('storage',ensureMenus);window.addEventListener('pagehide',close);
- document.addEventListener('visibilitychange',()=>{ensureMenus();if(document.visibilityState==='visible'&&(view?.state?.next_refresh_at||view?.state?.next_spin_at)&&Date.now()>=Date.parse(view.state.next_refresh_at||view.state.next_spin_at))void view.reload();});
- setInterval(()=>{ensureMenus();if(dialog?.open&&(view?.state?.next_refresh_at||view?.state?.next_spin_at)&&Date.now()>=Date.parse(view.state.next_refresh_at||view.state.next_spin_at))void view.reload();},60000);ensureMenus();
+ window.addEventListener('focus',()=>{ensureMenus();if(dialog?.open)void view?.refresh();});window.addEventListener('storage',ensureMenus);window.addEventListener('pagehide',close);
+ document.addEventListener('visibilitychange',()=>{ensureMenus();if(document.visibilityState==='visible'&&dialog?.open)void view?.refresh();});
+ setInterval(()=>{ensureMenus();if(dialog?.open&&document.visibilityState!=='hidden')void view?.refresh();},30000);ensureMenus();
 }
