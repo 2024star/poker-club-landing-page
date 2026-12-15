@@ -1,0 +1,145 @@
+// Rrotullo Merkurin: free daily cosmetic badges, with server-authoritative draws.
+export const SYMBOLS={star:'⭐',crown:'👑',heart:'💛',sparkles:'✨',sun:'☀️',moon:'🌙',diamond:'💎',clap:'👏'};
+export const COLORS=['#285979','#36846f','#a97c22','#725891','#ae6559','#3c7b8c','#a4714b','#50725c'];
+export function wheelRotation(index,count,current=0){
+ if(!Number.isInteger(index)||!Number.isInteger(count)||count<1||index<0||index>=count)throw Error('Invalid wheel segment');
+ const target=(360-(index+.5)*360/count)%360;
+ return current+1800+(target-current%360+360)%360;
+}
+export function drawWheel(badges,doc=document){
+ const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 360 360');svg.setAttribute('class','merkur-wheel');svg.setAttribute('role','img');svg.setAttribute('aria-label','Rrota e distinktiveve MERKUR');
+ const rows=badges.length?badges:Array.from({length:6},()=>({title:'MERKUR',symbol:'sparkles'})),n=rows.length;
+ const add=(tag,attrs,text)=>{const node=doc.createElementNS(svg.namespaceURI,tag);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,String(value));if(text!==undefined)node.textContent=text;svg.append(node);return node;};
+ rows.forEach((badge,i)=>{
+  const a=(-90+i*360/n)*Math.PI/180,b=(-90+(i+1)*360/n)*Math.PI/180,mid=(a+b)/2;
+  if(n===1)add('circle',{cx:180,cy:180,r:169,fill:COLORS[0]});
+  else add('path',{d:`M180 180 L${180+169*Math.cos(a)} ${180+169*Math.sin(a)} A169 169 0 ${360/n>180?1:0} 1 ${180+169*Math.cos(b)} ${180+169*Math.sin(b)} Z`,fill:COLORS[i%COLORS.length],stroke:'#ffffff', 'stroke-width':2});
+  const x=180+112*Math.cos(mid),y=180+112*Math.sin(mid);
+  add('text',{x,y:y-4,'text-anchor':'middle','dominant-baseline':'middle',class:'merkur-sector-symbol'},SYMBOLS[badge.symbol]||'✨');
+  const title=badge.title.length>13?badge.title.slice(0,12)+'…':badge.title;
+  add('text',{x,y:y+20,'text-anchor':'middle',class:'merkur-sector-label'},title);
+ });
+ add('circle',{cx:180,cy:180,r:172,fill:'none',stroke:'#dfb758','stroke-width':7});
+ return svg;
+}
+
+export function createMerkurView({document:doc=document,staff=false,api,now=()=>Date.now(),reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches}){
+ const node=(tag,attrs={},...children)=>{const e=doc.createElement(tag);for(const [key,value]of Object.entries(attrs)){if(key==='class')e.className=value;else if(key==='value')e.value=value;else if(key==='checked')e.checked=value;else e.setAttribute(key,String(value));}for(const child of children.flat())if(child!==null&&child!==undefined)e.append(typeof child==='string'?doc.createTextNode(child):child);return e;};
+ const wrap=node('div',{class:'merkur-view'}),notice=node('p',{class:'merkur-status',role:'status','aria-live':'polite'});let state=null,disposed=false,rotation=0,timer=null;
+ const formatDay=value=>new Intl.DateTimeFormat('sq-AL',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Tirane'}).format(new Date(value+'T12:00:00Z'));
+ const fail=error=>{notice.textContent=error?.message||'Nuk u ngarkua. Provo përsëri.';notice.classList.add('merkur-error');};
+ const legend=badges=>node('div',{class:'merkur-legend'},badges.map((b,i)=>node('div',{},node('span',{class:'merkur-color',style:'background:'+COLORS[i%COLORS.length]}),node('span',{},(SYMBOLS[b.symbol]||'✨')+' '+b.title))));
+ const award=(spin,headline)=>node('div',{class:'merkur-award'},node('span',{class:'merkur-award-icon','aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('div',{},node('small',{},headline),node('strong',{},spin.title),node('span',{},'Distinktiv virtual në profilin tënd')));
+ function personalHistory(history){return node('section',{class:'merkur-history'},node('h3',{},'Distinktivet e mia'),history.length?node('div',{class:'merkur-history-list'},history.map(spin=>node('div',{class:'merkur-history-item'},node('span',{'aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('strong',{},spin.title),node('time',{datetime:spin.day},formatDay(spin.day))))):node('p',{class:'merkur-muted'},'Distinktivi yt i parë do të shfaqet këtu.'));}
+ async function load(){
+  if(disposed)return;
+  notice.textContent='Duke ngarkuar…';notice.classList.remove('merkur-error');
+  try{const result=await api(staff?'staff':'player','state');if(disposed)return;state=result;notice.textContent='';staff?renderStaff():renderPlayer();}catch(e){if(!disposed)fail(e);}
+ }
+ function frame(){wrap.replaceChildren(notice);}
+ function renderPlayer(){
+  frame();const data=state,badges=data.badges||[];
+  const heading=node('div',{class:'merkur-intro'},node('span',{class:'merkur-eyebrow'},'NJË RROTULLIM FALAS NË DITË'),node('h2',{},'Pak fat. Një distinktiv i ri.'),node('p',{},'Rrotullo Merkurin dhe zbulo simbolin tënd të ditës.'));
+  const layout=node('div',{class:'merkur-play-layout'}),wheelBox=node('div',{class:'merkur-wheel-box'}),pointer=node('span',{class:'merkur-pointer','aria-hidden':'true'});let svg=drawWheel(badges,doc);
+  if(data.today){const index=badges.findIndex(b=>b.id===data.today.badge_id);if(index>=0)rotation=wheelRotation(index,badges.length,0)%360;else rotation=0;svg.style.transform='rotate('+rotation+'deg)';}
+  const spin=node('button',{type:'button',class:'merkur-spin','aria-label':'Rrotullo Merkurin falas'},node('span',{'aria-hidden':'true'},'✦'),node('strong',{},data.today?'U krye':'Rrotullo'));
+  spin.disabled=!!data.today||!badges.length;
+  wheelBox.append(pointer,svg,spin);
+  const details=node('div',{class:'merkur-details'}),result=node('div',{'aria-live':'polite','aria-atomic':'true'}),clock=node('p',{class:'merkur-reset'},'Rrotullimi riniset çdo ditë në 00:00, sipas orës së Shqipërisë.');
+  if(data.today)result.append(award(data.today,'DISTINKTIVI YT SOT'));
+  else result.append(node('div',{class:'merkur-ready'},node('span',{},badges.length?'Rrotullimi yt të pret':'Rrota po përgatitet'),node('p',{},badges.length?'Një klikim. Një distinktiv. Falas.':'Stafi ende nuk ka vendosur distinktive aktive.')));
+  details.append(result,clock,node('p',{class:'merkur-fineprint'},'Distinktivet janë simbole virtuale pa vlerë monetare.'),legend(badges));
+  layout.append(wheelBox,details);const history=personalHistory(data.history||[]);wrap.append(heading,layout,history);
+  spin.addEventListener('click',async()=>{
+   if(spin.disabled||disposed)return;
+   spin.disabled=true;notice.textContent='Duke rrotulluar Merkurin…';notice.classList.remove('merkur-error');
+   try{
+    const response=await api('player','spin');if(disposed)return;state=response;
+    if(response.already_spun){notice.textContent='Rrotullimi i sotëm është regjistruar tashmë.';renderPlayer();return;}
+    const index=response.badges.findIndex(b=>b.id===response.today.badge_id);
+    if(index<0)throw Error('Rifresko për të parë distinktivin e ruajtur.');
+    const next=drawWheel(response.badges,doc);svg.replaceWith(next);svg=next;svg.style.transform='rotate('+rotation+'deg)';
+    const duration=reducedMotion()?0:3900;
+    // Establish the initial transform before the transition. No local draw is used.
+    void svg.getBoundingClientRect();svg.style.transition=duration?'transform 3.9s cubic-bezier(.12,.72,.12,1)':'none';
+    rotation=wheelRotation(index,response.badges.length,rotation);svg.style.transform='rotate('+rotation+'deg)';
+    timer=setTimeout(()=>{if(disposed)return;notice.textContent='Distinktivi u ruajt në profilin tënd.';result.replaceChildren(award(response.today,'SOT FITOVE'));history.replaceWith(personalHistory(response.history||[]));spin.querySelector('strong').textContent='U krye';details.querySelector('.merkur-legend').replaceWith(legend(response.badges));},duration+30);
+   }catch(error){
+    if(disposed)return;
+    fail(error);
+    // A lost response may already have committed the daily draw: read it back.
+    try{const recovered=await api('player','state');if(disposed)return;state=recovered;renderPlayer();notice.textContent=recovered.today?'Distinktivi i sotëm është ruajtur.':error.message;if(recovered.today)notice.classList.remove('merkur-error');}
+    catch{spin.disabled=false;}
+   }
+  });
+ }
+ function renderStaff(){
+  frame();const data=state,active=data.badges.filter(b=>b.enabled);
+  wrap.append(node('div',{class:'merkur-intro'},node('span',{class:'merkur-eyebrow'},'MENAXHIMI NGA STAFI'),node('h2',{},'Distinktivet e Merkurit'),node('p',{},'Vendos emrat dhe simbolet virtuale. Deri në 8 aktive, me mundësi të barabartë për secilin.')));
+  const stat=node('div',{class:'merkur-staff-stat'},node('strong',{},String(data.today_count)),node('span',{},'rrotullime sot'));
+  const form=node('form',{class:'merkur-form'}),title=node('input',{name:'title',required:'',maxlength:48,minlength:2,placeholder:'P.sh. Ylli i ditës',autocomplete:'off'}),symbol=node('select',{name:'symbol'}),enabled=node('input',{type:'checkbox',name:'enabled',checked:true}),save=node('button',{type:'submit',class:'merkur-primary'},'Shto distinktiv'),cancel=node('button',{type:'button',class:'merkur-text'},'Anulo ndryshimin');let editing=null;
+  for(const [key,icon]of Object.entries(SYMBOLS))symbol.append(node('option',{value:key},icon+' '+({star:'Yll',crown:'Kurorë',heart:'Zemër',sparkles:'Shkëlqim',sun:'Diell',moon:'Hënë',diamond:'Diamant',clap:'Duartrokitje'}[key])));
+  cancel.hidden=true;
+  form.append(node('label',{},'Emri i distinktivit',title),node('label',{},'Simboli',symbol),node('label',{class:'merkur-check'},enabled,'Aktiv në rrotë'),node('div',{class:'merkur-form-actions'},save,cancel));
+  const reset=()=>{editing=null;form.reset();enabled.checked=true;save.textContent='Shto distinktiv';cancel.hidden=true;};cancel.addEventListener('click',reset);
+  const cards=node('div',{class:'merkur-badge-grid'});
+  for(const badge of data.badges){
+   const edit=node('button',{type:'button',class:'merkur-text'},'Ndrysho');
+   edit.addEventListener('click',()=>{editing=badge;title.value=badge.title;symbol.value=badge.symbol;enabled.checked=badge.enabled;save.textContent='Ruaj ndryshimin';cancel.hidden=false;title.focus();});
+   cards.append(node('article',{class:'merkur-badge-card'+(badge.enabled?'':' merkur-disabled')},node('span',{class:'merkur-badge-icon','aria-hidden':'true'},SYMBOLS[badge.symbol]||'✨'),node('strong',{},badge.title),node('small',{},badge.enabled?'Aktiv':'Joaktiv'),edit));
+  }
+  if(!data.badges.length)cards.append(node('p',{class:'merkur-muted'},'Shto distinktivin e parë që lojtarët të mund të rrotullojnë.'));
+  form.addEventListener('submit',async event=>{
+   event.preventDefault();save.disabled=true;notice.textContent='Duke ruajtur…';notice.classList.remove('merkur-error');
+   try{const response=await api('staff','save',{id:editing?.id||null,expected_updated_at:editing?.updated_at||null,title:title.value.trim(),symbol:symbol.value,enabled:enabled.checked});if(disposed)return;state=response;renderStaff();notice.textContent='Distinktivi u ruajt.';}catch(e){if(!disposed){fail(e);save.disabled=false;}}
+  });
+  wrap.append(stat,form,cards,node('p',{class:'merkur-fineprint'},'Vetëm distinktive virtuale pa vlerë monetare. Ndryshimet nuk ndryshojnë rezultatet e ruajtura.'));
+  const history=node('section',{class:'merkur-history'},node('h3',{},'Rrotullimet e fundit'));
+  if(data.history.length)history.append(node('div',{class:'merkur-history-list'},data.history.map(item=>node('div',{class:'merkur-history-item'},node('span',{'aria-hidden':'true'},SYMBOLS[item.symbol]||'✨'),node('div',{},node('strong',{},item.alias||item.full_name),node('small',{},item.title)),node('time',{datetime:item.day},formatDay(item.day))))));
+  else history.append(node('p',{class:'merkur-muted'},'Ende pa rrotullime.'));
+  wrap.append(history);
+ }
+ wrap.append(notice);void load();
+ return {element:wrap,reload:load,dispose(){disposed=true;clearTimeout(timer);},get state(){return state;}};
+}
+
+if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pathname.startsWith(path))){
+ const staff=location.pathname.startsWith('/stafi/'),config=window.APC_CONFIG,storageKey=staff?'apc.staff.auth.v1':'apc.portal.auth.v1';
+ let dialog=null,view=null,owner='',checking=false;
+ const session=()=>{try{const s=JSON.parse(localStorage.getItem(storageKey)||'null');return s?.user?.id&&s.access_token&&s.expires_at>Date.now()/1000+15?s:null;}catch{return null;}};
+ function close(){view?.dispose();view=null;dialog?.close();dialog?.remove();dialog=null;}
+ async function api(kind,action,data){
+  const s=session(),actor=owner;if(!s||s.user.id!==actor)throw Error('Hyr përsëri në llogarinë tënde.');
+  const response=await fetch(config.supabaseUrl+'/rest/v1/rpc/'+(kind==='staff'?'apc_merkur_staff':'apc_merkur_player'),{method:'POST',cache:'no-store',headers:{apikey:config.supabasePublicKey,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify(kind==='staff'?{p_action:action,p_data:data||{}}:{p_action:action})});
+  const result=await response.json().catch(()=>null);if(!response.ok)throw Error(result?.message||'Nuk u përfundua. Provo përsëri.');
+  if(session()?.user.id!==actor||owner!==actor)throw Error('Llogaria ka ndryshuar.');return result;
+ }
+ function open(){
+  if(!session())return;
+  close();owner=session().user.id;
+  dialog=document.createElement('dialog');dialog.className='merkur-dialog';dialog.setAttribute('aria-labelledby','merkur-dialog-title');
+  const header=document.createElement('header');header.className='merkur-dialog-header';
+  const brand=document.createElement('div');const mark=document.createElement('span');mark.className='merkur-brand-mark';mark.textContent='✦';mark.setAttribute('aria-hidden','true');const title=document.createElement('h1');title.id='merkur-dialog-title';title.textContent='Rrotullo Merkurin';brand.append(mark,title);
+  const exit=document.createElement('button');exit.type='button';exit.className='merkur-close';exit.setAttribute('aria-label','Mbyll Rrotullo Merkurin');exit.textContent='×';exit.addEventListener('click',close);
+  header.append(brand,exit);dialog.append(header);view=createMerkurView({staff,api});dialog.append(view.element);document.body.append(dialog);
+  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.showModal();
+ }
+ function ensureMenus(){
+  if(checking)return;checking=true;
+  try{
+   const s=session(),id=s?.user.id||'';
+   if(owner&&owner!==id)close();owner=id;
+   if(!id){document.querySelectorAll('[data-merkur-menu]').forEach(e=>e.remove());return;}
+   for(const nav of document.querySelectorAll('.sidebar nav,.bottom-nav')){
+    if(nav.querySelector('[data-merkur-menu]'))continue;
+    const button=document.createElement('button');button.type='button';button.className=nav.classList.contains('bottom-nav')?'merkur-nav-button':'nav-item merkur-nav-button';button.dataset.merkurMenu='true';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-label','Rrotullo Merkurin');
+    const icon=document.createElement('span');icon.className='merkur-nav-icon';icon.textContent='✦';icon.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent='Rrotullo Merkurin';button.append(icon,label);button.addEventListener('click',open);nav.append(button);
+   }
+  }finally{checking=false;}
+ }
+ let queued=false;const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;ensureMenus();});};
+ new MutationObserver(schedule).observe(document.getElementById('root'),{subtree:true,childList:true});
+ window.addEventListener('focus',ensureMenus);window.addEventListener('storage',ensureMenus);window.addEventListener('pagehide',close);
+ document.addEventListener('visibilitychange',()=>{ensureMenus();if(document.visibilityState==='visible'&&view?.state?.next_spin_at&&Date.now()>=Date.parse(view.state.next_spin_at))void view.reload();});
+ setInterval(()=>{ensureMenus();if(dialog?.open&&view?.state?.next_spin_at&&Date.now()>=Date.parse(view.state.next_spin_at))void view.reload();},60000);ensureMenus();
+}
