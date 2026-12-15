@@ -46,11 +46,9 @@ export function createMerkurView({document:doc=document,staff=false,api,now=()=>
   const spin=node('button',{type:'button',class:'merkur-spin','aria-label':'Rrotullo Merkurin falas'},node('span',{'aria-hidden':'true'},'✦'),node('strong',{},data.today?'U krye':'Rrotullo'));
   spin.disabled=!!data.today||!badges.length||data.can_spin===false;
   wheelBox.append(pointer,svg,spin);
-  const details=node('div',{class:'merkur-details'}),result=node('div',{'aria-live':'polite','aria-atomic':'true'}),clock=node('p',{class:'merkur-reset'},'Rrotullimi riniset çdo ditë në 00:00, sipas orës së Shqipërisë.');
+  const details=node('div',{class:'merkur-details'}),result=node('div',{'aria-live':'polite','aria-atomic':'true'});
   if(data.today)result.append(award(data.today,'DISTINKTIVI YT SOT'));
-  else result.append(node('div',{class:'merkur-ready'},node('span',{},data.can_spin===false?'Rrota nuk është aktive për ty':badges.length?'Rrotullimi yt të pret':'Rrota po përgatitet'),node('p',{},data.reason||(badges.length?'Një rrotullim falas gjatë periudhës.':'Administratori ende nuk ka vendosur periudhë aktive.'))));
-  if(data.period)details.append(node('div',{class:'merkur-period-info'},node('strong',{},data.period.title),node('span',{},data.period.mode==='manual'?'Fituesit caktohen nga administratori':'Përzgjedhje rastësore gjatë periudhës'),node('small',{},'Deri në '+data.period.winner_count+' fitues · '+data.period.remaining+' distinktive të mbetura')));
-  details.append(result,clock,node('p',{class:'merkur-fineprint'},'Distinktivet janë simbole virtuale pa vlerë monetare.'),legend(badges));
+  details.append(result,node('p',{class:'merkur-fineprint'},'Distinktivet janë simbole virtuale pa vlerë monetare.'),legend(badges));
   layout.append(wheelBox,details);const history=personalHistory(data.history||[]);wrap.append(heading,layout,history);
   spin.addEventListener('click',async()=>{
    if(spin.disabled||disposed)return;
