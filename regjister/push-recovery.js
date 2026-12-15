@@ -72,16 +72,12 @@ if(typeof window!=='undefined'&&location.pathname.startsWith('/regjister/')&&win
     if(lastActor===deps.actor()&&Date.now()-lastReady<60000)return;
     busy=true;
     try{const actor=deps.actor();if(await recoverPlayerPush(deps)==='ready'){// The existing portal re-reads the real subscription on this event.
-      // Notify it after recovery so its opt-out control reflects the device.
+      // Notify the profile control after the device subscription is restored.
       navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));lastActor=actor;lastReady=Date.now();}}
     catch{/* Retry on focus/connection/interaction; never change consent or log tokens. */}
     finally{busy=false;}
   }
-  installDefaultPushPermission({actor:deps.actor,prefs,permission:()=>Notification.permission,
-    requestPermission:()=>Notification.requestPermission(),document,recover,
-    asked:actor=>{try{return sessionStorage.getItem('merkur.player.push.permission.v1.'+actor)==='1';}catch{return false;}},
-    markAsked:actor=>{try{sessionStorage.setItem('merkur.player.push.permission.v1.'+actor,'1');}catch{}}
-  });
+  // First-time permission is requested only by the profile activation button.
   window.addEventListener('focus',recover);window.addEventListener('online',recover);
   document.addEventListener('visibilitychange',recover);document.addEventListener('click',recover,true);
   navigator.serviceWorker.addEventListener('controllerchange',()=>{lastReady=0;void recover();});

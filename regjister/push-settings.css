@@ -1,7 +1,7 @@
-/* A quiet, accessible opt-out option instead of a prominent full-width button. */
-.call-alert-settings{border-top:0;margin-top:10px;padding-top:0}
-.call-alert-settings>h3,.call-alert-settings>p.form-note:first-of-type{display:none}
-.call-alert-settings>button.button{display:inline-flex;width:auto;min-height:24px;min-width:24px;padding:2px 0;border:0;border-radius:0;background:transparent;color:#65758b;font-size:.8125rem;font-weight:400;line-height:1.4;text-decoration:underline;text-underline-offset:3px;box-shadow:none}
-.call-alert-settings>button.button:hover{background:transparent;color:#30475e}
+/* The player profile offers one activation action. */
+.call-alert-settings{border-top:0;margin-top:16px;padding-top:0}
+.call-alert-settings>button.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 16px;border:1px solid #b8c8d6;border-radius:8px;background:#edf3f8;color:#30475e;font-size:.875rem;font-weight:600;line-height:1.4;box-shadow:none}
+.call-alert-settings>button.button:hover:not(:disabled){background:#e0ebf4}
 .call-alert-settings>button.button:focus-visible{outline:2px solid #436c94;outline-offset:3px}
-.call-alert-settings>p[role=status]{font-size:.8125rem;margin-top:4px}
+.call-alert-settings>button.button:disabled{cursor:default}
+.call-alert-settings>p[role=status]{font-size:.8125rem;margin-top:8px}

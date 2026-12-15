@@ -1,5 +1,4 @@
 import {useEffect,useRef,useState} from 'react';
-import {Bell} from 'lucide-react';
 import {callKey} from '../lib/operations';
 export function useCallAlerts(own:any,now:number,active:boolean){const [alerts,setAlerts]=useState(false),[notice,setNotice]=useState(''),audio=useRef<AudioContext|null>(null),lastCall=useRef<string|null>(null);
  async function enable(){try{const AC=window.AudioContext||(window as any).webkitAudioContext;if(AC){audio.current??=new AC();void audio.current!.resume()}const permission='Notification'in window?Notification.requestPermission():Promise.resolve('unsupported');setAlerts(true);const status=await permission;setNotice(status==='granted'?'Zëri dhe njoftimet e pajisjes u aktivizuan për përdorimin e aplikacionit.':'Sinjali në aplikacion dhe zëri u aktivizuan. Njoftimet e pajisjes varen nga leja e shfletuesit.')}catch{setAlerts(true);setNotice('Sinjali në aplikacion është aktiv. Kjo pajisje mund të mos lejojë zërin ose njoftimet.')}}
@@ -12,5 +11,5 @@ export function useCallAlerts(own:any,now:number,active:boolean){const [alerts,s
  return {alerts,notice,enable};
 }
 export function CallAlertSettings({callAlerts}:any){const {alerts,notice,enable}=callAlerts;
- return <div className="call-alert-settings"><h3>Njoftimi i thirrjes</h3><button className="button outline" onClick={()=>void enable()} disabled={alerts}><Bell size={17}/>{alerts?'Sinjali i thirrjes është aktiv':'Aktivizo sinjalin kur të thirrem'}</button>{notice&&<p className="form-note" role="status">{notice}</p>}</div>
+ return <div className="call-alert-settings"><button type="button" className="button outline full" aria-pressed={alerts} onClick={()=>void enable()} disabled={alerts}>Më njofto për turnet</button>{!alerts&&notice&&<p className="form-note" role="status">{notice}</p>}</div>
 }
