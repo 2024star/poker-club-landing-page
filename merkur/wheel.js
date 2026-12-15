@@ -1,4 +1,4 @@
-import {createRulesPanel} from './rules.js?v=3';
+import {createRulesPanel} from './rules.js?v=6';
 // Rrotullo Merkurin: free daily cosmetic badges, with server-authoritative draws.
 export const SYMBOLS={star:'⭐',crown:'👑',heart:'💛',sparkles:'✨',sun:'☀️',moon:'🌙',diamond:'💎',clap:'👏'};
 export const COLORS=['#285979','#36846f','#a97c22','#725891','#ae6559','#3c7b8c','#a4714b','#50725c'];

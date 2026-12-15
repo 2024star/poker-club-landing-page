@@ -36,7 +36,7 @@ export function createRulesPanel({document:doc=document,data,badges,api,onChange
     if(!prizes.length||prizes.some(p=>!Number.isInteger(p.quantity))){notice.textContent='Vendos të paktën një fitues dhe sasi të plota.';notice.classList.add('merkur-error');return;}
     void mutate('create',{title:title.value.trim(),mode:mode.value,starts_local:start.value,ends_local:end.value,prizes},notice);
    });
-   root.append(form,el('p',{class:'merkur-fineprint'},'Rastësor: momentet e fitimit shpërndahen privatisht brenda afatit. Caktim manual: rrota aktivizohet kur janë përcaktuar të gjithë fituesit. Kuotat e pashfrytëzuara skadojnë në fund.'));
+   root.append(form,el('p',{class:'merkur-fineprint'},'Rastësor: momentet e fitimit shpërndahen privatisht brenda afatit. Caktim manual: fiton lojtari i caktuar kur rrotullon. Kuotat e pashfrytëzuara skadojnë në fund.'));
   }else root.append(el('p',{class:'merkur-muted'},'Vetëm llogaria e administratorit përcakton fituesit dhe periudhat.'));
   const list=el('div',{class:'merkur-period-list'}),names=new Map(current.verified_players.map(p=>[p.id,p.alias||p.full_name]));
   for(const period of current.periods||[]){
