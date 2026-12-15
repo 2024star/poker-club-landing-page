@@ -135,9 +135,9 @@ if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pa
    if(!id){document.querySelectorAll('[data-merkur-menu]').forEach(e=>e.remove());return;}
    for(const nav of document.querySelectorAll('.sidebar nav,.bottom-nav')){
     const existing=nav.querySelector('[data-merkur-menu]');
-    if(existing){if(staff&&nav.children[1]!==existing)nav.insertBefore(existing,nav.children[1]||null);else if(!staff&&nav.lastElementChild!==existing)nav.append(existing);continue;}
+    if(existing){if(staff&&nav.children[1]!==existing)nav.insertBefore(existing,nav.children[1]||null);else if(!staff&&nav.firstElementChild!==existing)nav.prepend(existing);continue;}
     const button=document.createElement('button');button.type='button';button.className=nav.classList.contains('bottom-nav')?'merkur-nav-button':'nav-item merkur-nav-button';button.dataset.merkurMenu='true';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-label','Rrotullo Merkurin');
-    const icon=document.createElement('span');icon.className='merkur-nav-icon';icon.textContent='✦';icon.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent='Rrotullo Merkurin';button.append(icon,label);button.addEventListener('click',open);if(staff)nav.insertBefore(button,nav.children[1]||null);else nav.append(button);
+    const icon=document.createElement('span');icon.className='merkur-nav-icon';icon.textContent='✦';icon.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent='Rrotullo Merkurin';button.append(icon,label);button.addEventListener('click',open);if(staff)nav.insertBefore(button,nav.children[1]||null);else nav.prepend(button);
    }
   }finally{checking=false;}
  }
