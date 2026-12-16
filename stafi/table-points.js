@@ -1,4 +1,4 @@
-export const POINT_DELTAS=[1,2,3,4,7,10,25,-50,-100];
+export const POINT_DELTAS=[1,2,3,4,7,10,25,-10,-50,-100];
 export function findSeatedEntry(row,snapshot){
  const heading=row.querySelector('.seated-player-alias');if(!heading)return null;
  const alias=[...heading.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).join('').trim();
