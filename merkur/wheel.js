@@ -4,7 +4,7 @@ export const SYMBOLS={star:'⭐',crown:'👑',heart:'💛',sparkles:'✨',sun:'�
 export const COLORS=['#285979','#36846f','#a97c22','#725891','#ae6559','#3c7b8c','#a4714b','#50725c'];
 export const isFreeSpin=spin=>spin?.free_spins_awarded===2||spin?.outcome==='free_spins';
 export const spinSegment=spin=>isFreeSpin(spin)?'free_spins':spin?.won===false?'none':spin?.badge_id;
-export const availableSpins=data=>Number.isInteger(data?.spins_remaining)?data.spins_remaining:data?.today?0:1;
+export const availableSpins=data=>data?.verified!==true||data?.verification_required===true?0:Number.isInteger(data?.spins_remaining)?data.spins_remaining:data?.today?0:1;
 export function wheelRotation(index,count,current=0){
  if(!Number.isInteger(index)||!Number.isInteger(count)||count<1||index<0||index>=count)throw Error('Invalid wheel segment');
  const target=(360-(index+.5)*360/count)%360;
@@ -27,7 +27,7 @@ export function drawWheel(badges,doc=document){
  return svg;
 }
 
-export function createMerkurView({document:doc=document,staff=false,api,now=()=>Date.now(),reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches}){
+export function createMerkurView({document:doc=document,staff=false,api,onVerify=()=>{},now=()=>Date.now(),reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches}){
  const node=(tag,attrs={},...children)=>{const e=doc.createElement(tag);for(const [key,value]of Object.entries(attrs)){if(key==='class')e.className=value;else if(key==='value')e.value=value;else if(key==='checked')e.checked=value;else e.setAttribute(key,String(value));}for(const child of children.flat())if(child!==null&&child!==undefined)e.append(typeof child==='string'?doc.createTextNode(child):child);return e;};
  const wrap=node('div',{class:'merkur-view'}),notice=node('p',{class:'merkur-status',role:'status','aria-live':'polite'});let state=null,disposed=false,rotation=0,timer=null,expiryTimer=null,refreshing=false,serverOffset=0,pendingSpinRequest=null;
  const formatDay=value=>new Intl.DateTimeFormat('sq-AL',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Tirane'}).format(new Date(value+'T12:00:00Z'));
@@ -85,15 +85,23 @@ export function createMerkurView({document:doc=document,staff=false,api,now=()=>
   const heading=node('div',{class:'merkur-intro'},node('span',{class:'merkur-eyebrow'},'NJË RROTULLIM FALAS NË DITË + BONUS'),node('h2',{},'Pak fat. Një distinktiv i ri.'),node('p',{},'Rrotullo Merkurin. Nëse bie “2 rrotullime falas”, fiton dy mundësi të tjera.'));
   const layout=node('div',{class:'merkur-play-layout'}),wheelBox=node('div',{class:'merkur-wheel-box'}),pointer=node('span',{class:'merkur-pointer','aria-hidden':'true'});let svg=drawWheel(badges,doc);
   if(data.today){const index=badges.findIndex(b=>b.id===spinSegment(data.today));if(index>=0)rotation=wheelRotation(index,badges.length,0)%360;else rotation=0;svg.style.transform='rotate('+rotation+'deg)';}
-  const spin=node('button',{type:'button',class:'merkur-spin','aria-label':'Rrotullo Merkurin falas'},node('span',{'aria-hidden':'true'},'✦'),node('strong',{},availableSpins(data)>0?'Rrotullo':'U krye'));
+  const needsVerification=data.verified!==true||data.verification_required===true;
+  const spin=node('button',{type:'button',class:'merkur-spin','aria-label':needsVerification?'Verifikimi i identitetit kërkohet':'Rrotullo Merkurin falas'},node('span',{'aria-hidden':'true'},'✦'),node('strong',{},needsVerification?'Verifikohu':availableSpins(data)>0?'Rrotullo':'U krye'));
   spin.disabled=availableSpins(data)<=0||!badges.length||data.can_spin===false;
   wheelBox.append(pointer,svg,spin);
   const details=node('div',{class:'merkur-details'}),result=node('div',{'aria-live':'polite','aria-atomic':'true'});
   if(data.today&&!isExpired(data.today))result.append(award(data.today,'REZULTATI I FUNDIT'));
-  details.append(result,node('p',{class:'merkur-spin-balance','aria-live':'polite'},'Rrotullime falas: '+String(availableSpins(data))),node('p',{class:'merkur-fineprint'},'Rrotullimi ditor rinovohet çdo ditë. Rrotullimet bonus ruhen derisa t’i përdorësh. Distinktivet janë simbole virtuale pa vlerë monetare.'),legend(badges));
+  if(needsVerification){
+   const verify=node('button',{type:'button',class:'merkur-primary merkur-verify'},'Verifiko identitetin');
+   verify.addEventListener('click',()=>{if(!disposed)onVerify();});
+   details.append(node('div',{class:'merkur-verification',role:'status'},node('p',{},'Verifiko identitetin për të rrotulluar Merkurin.'),verify));
+  }
+  details.append(result);
+  if(!needsVerification)details.append(node('p',{class:'merkur-spin-balance','aria-live':'polite'},'Rrotullime falas: '+String(availableSpins(data))));
+  details.append(node('p',{class:'merkur-fineprint'},'Rrotullimi ditor rinovohet çdo ditë. Rrotullimet bonus ruhen derisa t’i përdorësh. Distinktivet janë simbole virtuale pa vlerë monetare.'),legend(badges));
   layout.append(wheelBox,details);const history=personalHistory(data.history||[]);wrap.append(heading,layout,history);scheduleExpiry();
   spin.addEventListener('click',async()=>{
-   if(spin.disabled||disposed)return;
+   if(spin.disabled||disposed||state?.verified!==true||state?.verification_required===true)return;
    spin.disabled=true;notice.textContent='Duke rrotulluar Merkurin…';notice.classList.remove('merkur-error');
    try{
     pendingSpinRequest=pendingSpinRequest||crypto.randomUUID();
@@ -112,7 +120,7 @@ export function createMerkurView({document:doc=document,staff=false,api,now=()=>
     fail(error);
     // A lost response may already have committed the daily draw: read it back.
     try{const recovered=await api('player','state');if(disposed)return;const saved=[recovered.today,...(recovered.history||[])].some(item=>item?.request_id===pendingSpinRequest);if(saved)pendingSpinRequest=null;state=recovered;renderPlayer();notice.textContent=saved?'Rrotullimi u ruajt.':error.message;if(saved)notice.classList.remove('merkur-error');}
-    catch{spin.disabled=false;}
+    catch{spin.disabled=state?.verified!==true||state?.verification_required===true;}
    }
   });
  }
@@ -162,7 +170,7 @@ if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pa
   const header=document.createElement('header');header.className='merkur-dialog-header';
   const brand=document.createElement('div');const mark=document.createElement('span');mark.className='merkur-brand-mark';mark.textContent='✦';mark.setAttribute('aria-hidden','true');const title=document.createElement('h1');title.id='merkur-dialog-title';title.textContent='Rrotullo Merkurin';brand.append(mark,title);
   const exit=document.createElement('button');exit.type='button';exit.className='merkur-close';exit.setAttribute('aria-label','Mbyll Rrotullo Merkurin');exit.textContent='×';exit.addEventListener('click',close);
-  header.append(brand,exit);dialog.append(header);view=createMerkurView({staff,api});dialog.append(view.element);document.body.append(dialog);
+  header.append(brand,exit);dialog.append(header);view=createMerkurView({staff,api,onVerify:()=>{const profile=[...document.querySelectorAll('.bottom-nav button,.sidebar nav button')].find(button=>button.textContent.trim()==='Profili');if(profile){close();profile.click();}}});dialog.append(view.element);document.body.append(dialog);
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.showModal();
  }
  function ensureMenus(){
@@ -185,4 +193,3 @@ if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pa
  document.addEventListener('visibilitychange',()=>{ensureMenus();if(document.visibilityState==='visible'&&dialog?.open)void view?.refresh();});
  setInterval(()=>{ensureMenus();if(dialog?.open&&document.visibilityState!=='hidden')void view?.refresh();},30000);ensureMenus();
 }
-
