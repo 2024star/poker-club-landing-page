@@ -52,7 +52,7 @@ if(typeof window!=='undefined'&&location.pathname.startsWith('/stafi/')){
   dialog=createPointsPicker({entry,player,pending:saved,remember,submit:async value=>{
    if(!navigator.onLine)throw Error('Lidhu me internet dhe provo përsëri.');
    return request('apc_staff_adjust_points',{p_entry_id:value.entry_id,p_delta:value.delta,p_request_id:value.request_id});
-  },done:(result,selected)=>{if(player)player.points=result.points;toast((result.delta>0?'+':'−')+Math.abs(result.delta)+' pikë · '+selected.alias);void sync(true);}});
+  },done:(result,selected)=>{if(player)player.points=result.points;window.dispatchEvent(new Event('apc-points-changed'));toast((result.delta>0?'+':'−')+Math.abs(result.delta)+' pikë · '+selected.alias);void sync(true);}});
   const opened=dialog;opened.addEventListener('close',()=>{opened.remove();if(dialog===opened)dialog=null;},{once:true});document.body.append(opened);opened.showModal();
  }
  function paint(){
@@ -74,6 +74,6 @@ if(typeof window!=='undefined'&&location.pathname.startsWith('/stafi/')){
   syncing=true;try{const data=await request('apc_staff_snapshot',{});snapshot=data;lastSync=Date.now();schedule();}catch{}finally{syncing=false;}
  }
  new MutationObserver(schedule).observe(document.getElementById('root')||document.documentElement,{childList:true,characterData:true,subtree:true});
- window.addEventListener('focus',()=>void sync());window.addEventListener('storage',()=>void sync(true));window.addEventListener('pagehide',clear);
+ window.addEventListener('apc-points-changed',()=>void sync(true));window.addEventListener('focus',()=>void sync());window.addEventListener('storage',()=>void sync(true));window.addEventListener('pagehide',clear);
  document.addEventListener('visibilitychange',()=>void sync());setInterval(()=>void sync(),10000);void sync(true);
 }
