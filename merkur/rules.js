@@ -19,7 +19,7 @@ export function createRulesPanel({document:doc=document,data,badges,api,onChange
  }
  function render(){
   root.replaceChildren();const notice=el('p',{class:'merkur-status',role:'status','aria-live':'polite'});
-  root.append(el('div',{class:'merkur-rules-heading'},el('span',{class:'merkur-eyebrow'},'KONTROLLI I FITUESVE'),el('h3',{},'Cili fiton, çfarë dhe kur'),el('p',{},'Një rrotullim në ditë. Maksimumi një fitim për lojtar në të njëjtën periudhë.')),notice);
+  root.append(el('div',{class:'merkur-rules-heading'},el('span',{class:'merkur-eyebrow'},'KONTROLLI I FITUESVE'),el('h3',{},'Cili fiton, çfarë dhe kur'),el('p',{},'Një rrotullim falas në ditë, plus rrotullimet bonus të fituara. Maksimumi një distinktiv për lojtar në të njëjtën periudhë.')),notice);
   if(current.can_manage){
    const form=el('form',{class:'merkur-form merkur-period-form'}),title=el('input',{name:'period_title',required:'',maxlength:80,placeholder:'P.sh. Distinktivet e kësaj jave'}),mode=el('select',{name:'period_mode'}),start=el('input',{name:'period_start',type:'datetime-local',required:'',value:localInput()}),end=el('input',{name:'period_end',type:'datetime-local',required:'',value:weekEnd()});
    mode.append(el('option',{value:'random',selected:''},'Rastësor gjatë periudhës'),el('option',{value:'manual'},'Fituesit i cakton administratori'));
@@ -63,3 +63,4 @@ export function createRulesPanel({document:doc=document,data,badges,api,onChange
  }
  render();return root;
 }
+

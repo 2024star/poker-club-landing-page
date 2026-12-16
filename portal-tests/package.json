@@ -1,0 +1,7 @@
+{
+  "name": "merkur-portal-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {"test:free-spins": "node merkur-free-spins.mjs"},
+  "devDependencies": {"linkedom": "0.18.12"}
+}
