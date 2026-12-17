@@ -1,13 +1,13 @@
 export function createShiftPointsView({document:doc=document,load,getOwner}){
  const make=(tag,cls,text)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
  const element=make('section','panel player-shift-points');element.hidden=true;element.dataset.playerShiftPoints='true';element.setAttribute('aria-label','Historiku i pikëve të turnit');
- let shift=null,items=[],cursor=null,busy=false,disposed=false,sequence=0,controller=null;
+ let shift=null,playerAlias='',items=[],cursor=null,busy=false,disposed=false,sequence=0,controller=null;
  const date=new Intl.DateTimeFormat('sq-AL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/Tirane'});
  const number=new Intl.NumberFormat('sq-AL',{maximumFractionDigits:2});
- function clear(){shift=null;items=[];cursor=null;element.replaceChildren();element.hidden=true;}
+ function clear(){shift=null;playerAlias='';items=[];cursor=null;element.replaceChildren();element.hidden=true;}
  function render(){
   element.replaceChildren();element.hidden=!shift;if(!shift)return;
-  const heading=make('header','player-shift-points-heading');heading.append(make('h2','', 'Historiku i pikëve'),make('span','','Turni #'+shift.number));element.append(heading);
+  const heading=make('header','player-shift-points-heading'),title=make('div','player-shift-points-title');title.append(make('h2','', 'Historiku i pikëve'));if(playerAlias)title.append(make('p','player-shift-points-nickname',playerAlias));heading.append(title,make('span','','Turni #'+shift.number));element.append(heading);
   if(!items.length)element.append(make('p','player-shift-points-empty','Ende nuk ka lëvizje pikësh në këtë turn.'));
   else{
    const list=make('ul','player-shift-points-list');
@@ -31,7 +31,7 @@ export function createShiftPointsView({document:doc=document,load,getOwner}){
    if(disposed||ticket!==sequence)return;if(getOwner()!==owner){clear();return;}
    if(!data?.shift){clear();return;}
    const append=more&&previousShift===data.shift.id&&!data.shift_changed;
-   items=[...new Map([...(append?items:[]),...(data.items||[])].map(item=>[item.id,item])).values()];shift=data.shift;cursor=data.next_cursor||null;
+   items=[...new Map([...(append?items:[]),...(data.items||[])].map(item=>[item.id,item])).values()];shift=data.shift;playerAlias=typeof data.player_alias==='string'?data.player_alias:'';cursor=data.next_cursor||null;
   }catch{if(!disposed&&ticket===sequence)clear();}
   finally{if(!disposed&&ticket===sequence){busy=false;controller=null;render();}}
  }
