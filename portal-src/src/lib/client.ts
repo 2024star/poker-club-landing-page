@@ -1,3 +1,4 @@
+import {normalizeOtpPhone,otpPhoneError} from './otp-phone';
 import {createClient,type SupabaseClient} from '@supabase/supabase-js';
 import {loginEmail,validateNewPassword,isStaffPortal,authStorageKey} from './auth-rules';
 import {normalizePhone} from '../server/rules';
@@ -13,6 +14,7 @@ export async function portalRequest(path:string,body?:any):Promise<any>{
  if(path==='/api/config')return {liveReady:configured(),authMode:'password',emailRecoveryReady:!!config()?.emailRecoveryEnabled,documentsReady:!!config()?.documentsEnabled,networkConfigured:false,ocrReady:true,pushReady:false,inAppAlertsReady:true,version:'1.3.0'};
  const c=client();
  if(path==='/api/player-login'){
+  if(body?.action==='send'){const phone=normalizeOtpPhone(body.phone);if(!phone)throw Error(otpPhoneError);body={...body,phone};}
   if(isStaffPortal(location.pathname))throw Error('Përdor hyrjen e stafit.');
   const session=await c.auth.getSession();
   const response=await fetch(config()!.supabaseUrl+'/functions/v1/apc-player-login',{method:'POST',headers:{'Content-Type':'application/json',apikey:config()!.supabasePublicKey,...(session.data.session?{Authorization:'Bearer '+session.data.session.access_token}:{})},body:JSON.stringify(body)});

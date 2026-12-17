@@ -1,0 +1,41 @@
+import {PGlite} from '../portal-src/node_modules/@electric-sql/pglite/dist/index.js';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const db=new PGlite();
+await db.exec(`create schema auth; create schema apc_private;
+create table auth.users(id uuid primary key,raw_app_meta_data jsonb default '{}');
+create table public.apc_members(id uuid primary key, phone text, phone_verified boolean default false,verified boolean default false,archived_at timestamptz,full_name text,first_name text,last_name text,alias text,contact_email text,ranking_consent boolean);
+create table public.apc_staff(user_id uuid);
+create table public.apc_audit(actor uuid,action text,entity_id text,details jsonb);
+create table apc_private.apc_phone_logins(id uuid default gen_random_uuid(),secret_hash text,phone text,ip_hash text,member_id uuid,purpose text,actor_id uuid,state text default 'creating',attempts int default 0,created_at timestamptz default clock_timestamp(),expires_at timestamptz default clock_timestamp()+interval '5 minutes',phone_verified_at timestamptz,provider_request uuid,provider_verification uuid);
+`);
+await db.exec(readFileSync(new URL('../backend/supabase/migrations/20261217192624_international_phone_otp.sql',import.meta.url),'utf8'));
+const member='00000000-0000-4000-8000-000000000001';
+const phone='+355691234567';
+await db.query(`insert into auth.users(id) values($1); insert into apc_members(id,phone) values($1,$2)`,[member,phone]).catch(async()=>{await db.query('insert into auth.users(id) values($1)',[member]);await db.query('insert into apc_members(id,phone) values($1,$2)',[member,phone]);});
+let serial=0;
+async function reserve(p=phone){await db.exec('truncate apc_private.apc_phone_logins');const secret=(++serial).toString(16).padStart(64,'0');const r=await db.query(`select apc_private.apc_phone_login_action('reserve',$1::jsonb) as data`,[JSON.stringify({phone:p,secret_hash:secret,ip_hash:'b'.repeat(64)})]);return {row:r.rows[0].data,secret};}
+async function grant(phoneValue=phone,expired=false){await db.query(`update auth.users set raw_app_meta_data=jsonb_build_object('apc_phone_recovery',jsonb_build_object('phone',$1::text,'expires_at',to_char((clock_timestamp()+$2::interval) at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'))) where id=$3`,[phoneValue,expired?'-1 hour':'2 days',member]);}
+assert.equal((await reserve()).row.member_id,null);
+await grant(phone,true);assert.equal((await reserve()).row.member_id,null);
+await grant('+355681111111');assert.equal((await reserve()).row.member_id,null);
+await grant();let challenge=await reserve();assert.equal(challenge.row.member_id,member);
+assert.equal((await db.query(`select apc_private.apc_phone_login_action('consume',$1::jsonb) as data`,[JSON.stringify({secret_hash:challenge.secret})])).rows[0].data,null);
+await db.query(`insert into apc_staff(user_id) values($1)`,[member]);assert.equal((await reserve()).row.member_id,null);await db.exec('truncate apc_staff');
+await db.query(`insert into apc_members(id,phone,phone_verified) values('00000000-0000-4000-8000-000000000002',$1,true)`,[phone]);assert.equal((await reserve()).row.member_id,null);await db.exec(`delete from apc_members where id='00000000-0000-4000-8000-000000000002'`);
+challenge=await reserve();await db.query(`update apc_private.apc_phone_logins set state='checking' where secret_hash=$1`,[challenge.secret]);
+const consumed=(await db.query(`select apc_private.apc_phone_login_action('consume',$1::jsonb) as data`,[JSON.stringify({secret_hash:challenge.secret})])).rows[0].data;
+assert.equal(consumed.member_id,member);
+const profile=(await db.query('select phone_verified,verified from apc_members where id=$1',[member])).rows[0];assert.equal(profile.phone_verified,true);assert.equal(profile.verified,false);
+assert.equal((await db.query(`select raw_app_meta_data ? 'apc_phone_recovery' as has_grant from auth.users where id=$1`,[member])).rows[0].has_grant,false);
+assert.equal((await db.query(`select count(*)::int as n from apc_audit where action='phone_recovery_verified'`)).rows[0].n,1);
+assert.equal((await reserve('+355681234567')).row.member_id,null);
+console.log('PASS: unverified blocked; expired/wrong-phone grants blocked; recovery eligible; consume before OTP blocked; staff and duplicates blocked; one-use recovery sets phone only; unknown number blocked.');
+for(const p of ['+393331234567','+447700900123','+8613800138000','+38344123456','+38267123456','+12125550123']){const c=await reserve(p);assert.equal(c.row.phone,p);assert.equal(c.row.member_id,null);assert.equal(c.row.state,'creating');}
+await db.exec('truncate apc_private.apc_phone_logins');
+const registered=await db.query("select apc_private.apc_phone_login_action('reserve',$1::jsonb) as data",[JSON.stringify({phone:'+8613800138000',purpose:'register',actor:'00000000-0000-4000-8000-000000000003',secret_hash:'f'.repeat(64),ip_hash:'e'.repeat(64)})]);
+assert.equal(registered.rows[0].data.purpose,'register');
+assert.equal(registered.rows[0].data.phone,'+8613800138000');
+for(const p of ['+35569123','+355661234567','00393331234567','+0123456789','+3933letters','+1234567890123456'])await assert.rejects(()=>reserve(p));
+console.log('PASS: foreign prefixes accepted in SQL for login and registration; malformed canonical phones blocked; existing recovery, identity and OTP guards preserved.');
+await db.close();
