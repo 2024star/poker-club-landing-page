@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
-import {diditConsentVersion,safeDiditURL,diditDecision} from '../_shared/didit.ts';
+import {diditConsentVersion,safeDiditURL,diditDecision,diditDecisionVersion} from '../_shared/didit.ts';
 import {documentHash,sha256} from '../_shared/identity.ts';
 Deno.serve(async req=>{
  const origin=req.headers.get('origin')||'',origins=['https://albpoker.club','https://www.albpoker.club'];
@@ -23,7 +23,7 @@ Deno.serve(async req=>{
    const r=await rpc('apc_didit_reserve',{p_actor:actor,p_mode:mode,p_consent:diditConsentVersion});
    if(r.existing&&safeDiditURL(r.url))return reply(200,{url:r.url,mode});
    try{
-    const result=await provider('session/',{workflow_id:workflow,vendor_data:actor,callback:'https://albpoker.club/regjister/?identity=return',callback_method:'initiator',language:'sq',expected_details:{expected_document_types:['P','ID']},session_expiration_time:86400});
+    const result=await provider('session/',{workflow_id:workflow,vendor_data:actor,callback:'https://albpoker.club/regjister/?identity=return',callback_method:'initiator',language:'sq',expected_details:{expected_document_types:['P','ID','DL']},session_expiration_time:86400});
     if(!/^[a-f0-9-]{36}$/i.test(result.session_id||'')||!safeDiditURL(result.url)||result.workflow_id!==workflow||result.vendor_data!==actor)throw Error('Sesioni Didit nuk përputhet.');
     await rpc('apc_didit_attach',{p_id:r.id,p_session:result.session_id,p_url:result.url});return reply(200,{url:result.url,mode});
    }catch(e){await rpc('apc_identity_failed',{p_id:r.id});throw e;}
@@ -32,7 +32,7 @@ Deno.serve(async req=>{
    const r=await rpc('apc_didit_session',{p_actor:actor,p_mode:mode});if(!r)return reply(200,{status:'not_started',mode});
    if(r.session_id&&!['approved','declined','expired','abandoned','revoked','manual_approved','manual_declined'].includes(r.status)){
     const result=await provider('session/'+r.session_id+'/decision/');const decision=diditDecision(result,r.session_id,r.id,workflow!,actor);
-    if(decision){const {document,...input}=decision;await rpc('apc_didit_decision',{...input,p_hash:await sha256(new TextEncoder().encode(JSON.stringify(result))),p_document_hash:await documentHash(document,Deno.env.get('APC_IDENTITY_HASH_SECRET')||''),p_live_auto:mode==='live'&&Deno.env.get('DIDIT_AUTO_VERIFY')==='true'});}
+    if(decision){const {document,...input}=decision;await rpc('apc_didit_decision',{...input,p_hash:await sha256(new TextEncoder().encode(diditDecisionVersion+':'+JSON.stringify(result))),p_document_hash:await documentHash(document,Deno.env.get('APC_IDENTITY_HASH_SECRET')||''),p_live_auto:mode==='live'&&Deno.env.get('DIDIT_AUTO_VERIFY')==='true'});}
    }
    const updated=await rpc('apc_didit_session',{p_actor:actor,p_mode:mode});return reply(200,{status:updated.status,mode,review_reason:updated.review_reason,canResume:updated.status==='capture'&&safeDiditURL(updated.url)});
   }

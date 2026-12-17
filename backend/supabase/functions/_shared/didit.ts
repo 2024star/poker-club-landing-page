@@ -1,4 +1,5 @@
 export const diditConsentVersion='apc-didit-v1';
+export const diditDecisionVersion='driving-license-v4';
 export function safeDiditURL(value:string){try{const u=new URL(value);return u.protocol==='https:'&&u.hostname==='verify.didit.me'&&!u.username&&!u.password&&!u.port&&u.pathname.includes('/session/')}catch{return false}}
 const status=(v:unknown)=>typeof v==='string'?v.toLowerCase().replace(/[ _-]+/g,''):'';
 export function diditDecision(payload:any,session:string,reference:string,workflow:string,actor=reference){
@@ -8,10 +9,10 @@ export function diditDecision(payload:any,session:string,reference:string,workfl
  const docs=payload.id_verifications,liveness=payload.liveness_checks,faces=payload.face_matches;
  const passed=(a:any)=>Array.isArray(a)&&a.length>0&&a.every(x=>status(x.status)==='approved'&&!(x.warnings||[]).some((w:any)=>['warning','error'].includes(w.log_type)));
  const d=Array.isArray(docs)&&docs.length===1?docs[0]:null;
- const type:Record<string,string>={ID:'ID_CARD',P:'PASSPORT',PASSPORT:'PASSPORT',ID_CARD:'ID_CARD'};
+ const type:Record<string,string>={id:'ID_CARD',idcard:'ID_CARD',identitycard:'ID_CARD',p:'PASSPORT',passport:'PASSPORT',dl:'DRIVING_LICENSE',driverslicense:'DRIVING_LICENSE',drivinglicense:'DRIVING_LICENSE',driverslicence:'DRIVING_LICENSE',drivinglicence:'DRIVING_LICENSE'};
  const complete=!!d&&passed(docs)&&passed(liveness)&&passed(faces)&&!payload.status_override&&payload.decision_trace?.decided_by==='automatic';
  const stamp=payload.decision_trace?.decided_at;
- return {p_session:session,p_reference:reference,p_status:s==='approved'&&!complete?'review':statuses[s],p_name:String(d?.full_name||[d?.first_name,d?.last_name].filter(Boolean).join(' ')).slice(0,200),p_dob:dateOnly(d?.date_of_birth),p_document_type:type[String(d?.document_type||'').toUpperCase()]||null,p_expiry:dateOnly(d?.expiration_date),p_decided_at:typeof stamp==='string'&&Number.isFinite(Date.parse(stamp))?stamp:null,document:d?{number:d.document_number,country:d.issuing_state,type:type[String(d.document_type).toUpperCase()]}:null};
+ return {p_session:session,p_reference:reference,p_status:s==='approved'&&!complete?'review':statuses[s],p_name:String(d?.full_name||[d?.first_name,d?.last_name].filter(Boolean).join(' ')).slice(0,200),p_first_name:typeof d?.first_name==='string'?d.first_name.trim():null,p_last_name:typeof d?.last_name==='string'?d.last_name.trim():null,p_dob:dateOnly(d?.date_of_birth),p_document_type:type[status(d?.document_type).replace(/[^a-z]/g,'')]||null,p_expiry:dateOnly(d?.expiration_date),p_decided_at:typeof stamp==='string'&&Number.isFinite(Date.parse(stamp))?stamp:null,document:d?{number:d.document_number,country:d.issuing_state,type:type[status(d.document_type).replace(/[^a-z]/g,'')]}:null};
 }
 function dateOnly(v:any){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v?v:null}
 
