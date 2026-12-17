@@ -15,9 +15,11 @@ export function findAvatarPlayer(host,players){
 }
 if(typeof window!=='undefined'&&location.pathname.startsWith('/stafi/')){
  const config=window.APC_CONFIG,cache=new Map();let actor='',players=[],busy=false,painting=false,queued=false,dirty=false,version=0,lastSync=0;
+ let viewer=null;
+ function closeSelfie(){if(viewer){viewer.close();viewer.remove();viewer=null;}}
  function session(){try{const s=JSON.parse(localStorage.getItem('apc.staff.auth.v1')||'null');return s?.user?.id&&s.access_token&&s.expires_at>Date.now()/1000+15?s:null;}catch{return null;}}
  function remove(host){host.querySelector('img.staff-selfie-avatar')?.remove();if(host.hasAttribute('data-avatar-for'))host.removeAttribute('data-avatar-for');}
- function clear(){version++;for(const item of cache.values())if(item.url)URL.revokeObjectURL(item.url);cache.clear();players=[];document.querySelectorAll('.app-presence[data-avatar-for]').forEach(remove);}
+ function clear(){closeSelfie();version++;for(const item of cache.values())if(item.url)URL.revokeObjectURL(item.url);cache.clear();players=[];document.querySelectorAll('.app-presence[data-avatar-for]').forEach(remove);}
  function same(owner){return session()?.user.id===owner;}
  async function photo(player,owner){
   const known=cache.get(player.id);if(known?.pending)return known.pending;if(known&&known.until>Date.now())return known.url;
@@ -32,10 +34,38 @@ if(typeof window!=='undefined'&&location.pathname.startsWith('/stafi/')){
   })();
   entry.pending=request;try{return await request;}finally{entry.pending=null;}
  }
+
+ async function openSelfie(player,button){
+  const owner=actor;button.disabled=true;button.textContent='Duke hapur…';
+  try{
+   const url=await photo(player,owner);
+   if(!same(owner))return;
+   if(!url){button.textContent='Selfie nuk disponohet';return;}
+   closeSelfie();const dialog=document.createElement('dialog');dialog.className='staff-selfie-viewer';
+   const title=document.createElement('h3');title.textContent='Selfie · '+player.alias;
+   const img=document.createElement('img');img.src=url;img.alt='Selfie e '+player.alias;
+   const close=document.createElement('button');close.type='button';close.className='button outline';close.textContent='Mbyll';close.addEventListener('click',closeSelfie);
+   dialog.append(title,img,close);dialog.addEventListener('click',event=>{if(event.target===dialog)closeSelfie();});dialog.addEventListener('cancel',event=>{event.preventDefault();closeSelfie();});
+   document.body.appendChild(dialog);viewer=dialog;dialog.showModal();
+  }catch{button.textContent='Selfie nuk u hap';}
+  finally{button.disabled=false;if(button.textContent==='Duke hapur…')button.textContent='Shiko selfie';}
+ }
+ function selfieButtons(){
+  for(const drawer of document.querySelectorAll('.player-action-drawer[id^="player-actions-"]')){
+   const id=drawer.id.slice('player-actions-'.length),player=players.find(p=>p.id===id);
+   let button=drawer.querySelector('.floor-selfie-button');
+   if(!player?.verified){button?.remove();continue;}
+   if(button)continue;
+   button=document.createElement('button');button.type='button';button.className='mini-button floor-selfie-button';button.textContent='Shiko selfie';
+   button.addEventListener('click',()=>void openSelfie(player,button));(drawer.querySelector('.row-actions')||drawer).appendChild(button);
+  }
+ }
+
  async function paint(){
   if(painting)return;
   painting=true;
   try{
+   selfieButtons();
    const owner=actor,stamp=version,hosts=[...document.querySelectorAll('.app-presence')];
    // Two requests at a time; shared device images are reused across all lists.
    let index=0;
