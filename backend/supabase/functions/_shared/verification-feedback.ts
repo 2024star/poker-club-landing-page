@@ -11,6 +11,8 @@ export function emailApproved(payload:any,check:any,actor:string,now=Date.now())
 export function publicIdentityMessage(record:any,payload?:any){
  if(['approved','manual_approved','not_started'].includes(record?.status))return '';
  const reason=String(record?.review_reason||'');
+ const expiry=payload?.id_verifications?.[0]?.expiration_date;
+ if(typeof expiry==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(expiry)&&expiry<new Date().toISOString().slice(0,10))return 'Dokumenti ka skaduar. Përdor një dokument të vlefshëm.';
  if(/Koha e vendimit|Profili ndryshoi|profil tjetër|identifikuesi privat|Mosha/.test(reason))return 'Nevojitet kontroll nga stafi. Kontakto floormanin.';
  if(/Dokumenti ose datëlindja/.test(reason))return 'Dokumenti nuk mund të pranohej. Provo kartë identiteti, pasaportë ose patentë.';
  const risks=(payload?.id_verifications||[]).flatMap((d:any)=>d.warnings||[]).map((w:any)=>String(w.risk||''));

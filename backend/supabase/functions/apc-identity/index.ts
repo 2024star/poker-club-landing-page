@@ -68,7 +68,7 @@ Deno.serve(async req=>{
   if(body.action==='status'){
    const r=await rpc('apc_didit_session',{p_actor:actor,p_mode:mode});if(!r)return reply(200,{status:'not_started',mode});
    let decisionPayload:any=null;
-   if(r.session_id&&!['approved','declined','expired','abandoned','revoked','manual_approved','manual_declined'].includes(r.status)){
+   if(r.session_id&&!['approved','expired','abandoned','revoked','manual_approved','manual_declined'].includes(r.status)){
     const result=await provider('session/'+r.session_id+'/decision/');decisionPayload=result;const decision=diditDecision(result,r.session_id,r.id,workflow!,actor);
     if(decision){const {document,...input}=decision;await rpc('apc_didit_decision',{...input,p_hash:await sha256(new TextEncoder().encode(diditDecisionVersion+':'+JSON.stringify(result))),p_document_hash:await documentHash(document,Deno.env.get('APC_IDENTITY_HASH_SECRET')||''),p_live_auto:mode==='live'&&Deno.env.get('DIDIT_AUTO_VERIFY')==='true'});}
    }
