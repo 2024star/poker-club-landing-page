@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import ts from '../portal-src/node_modules/typescript/lib/typescript.js';
+const compile=s=>ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const helper=compile(readFileSync(new URL('../backend/supabase/functions/_shared/verification-feedback.ts',import.meta.url),'utf8')).replaceAll('export ','');
+const source=compile(readFileSync(new URL('../backend/supabase/functions/apc-identity/index.ts',import.meta.url),'utf8').split('\n').filter(l=>!l.startsWith('import ')).join('\n'));
+const actor='10000000-0000-4000-8000-000000000001',local='20000000-0000-4000-8000-000000000001',ref='30000000-0000-4000-8000-000000000001',stamp=new Date().toISOString();let handler,authenticated=true,rawFailure=false,providerCalls=0,operations=[];
+const check={id:local,email:'test@example.com',reference:ref,created_at:stamp,expires_at:new Date(Date.now()+300000).toISOString()};
+const rpc=async(name,args)=>{operations.push({name,args});if(rawFailure)return {error:{code:'P0001',message:'SECRET_DATABASE_INTERNAL_TOKEN'}};return {data:name==='apc_email_check'?(args.p_action==='status'?{email:check.email,verified:false}:check):{status:'review',review_reason:'SECRET_DATABASE_INTERNAL_TOKEN'}}};
+const createClient=()=>({auth:{getUser:async()=>authenticated?{data:{user:{id:actor}}}:{error:{},data:{user:null}}},rpc});
+const fetch=async(url,opts)=>{providerCalls++;const body=JSON.parse(opts.body);assert(!url.includes('api-key'));assert.equal(opts.headers['x-api-key'],'synthetic-server-secret');if(url.endsWith('/email/send/')){assert.equal(body.vendor_data,actor);assert.equal(body.email,check.email);return Response.json({status:'Success',vendor_data:actor,request_id:ref});}assert(url.endsWith('/email/check/'));return Response.json({status:'Approved',request_id:ref,vendor_data:actor,email:{status:'Approved',email:check.email,verified_at:stamp,warnings:[]}})};
+new Function('Deno','createClient','fetch',helper+'\n'+source)({serve:fn=>handler=fn,env:{get:key=>({DIDIT_API_KEY:'synthetic-server-secret',DIDIT_ENABLED:'true',DIDIT_MODE:'live',DIDIT_WORKFLOW_ID:'synthetic-workflow'}[key]||'synthetic')}},createClient,fetch);
+async function request(body,origin='https://albpoker.club'){const res=await handler(new Request('https://test.invalid',{method:'POST',headers:{origin,authorization:'Bearer test','Content-Type':'application/json'},body:JSON.stringify(body)}));return {status:res.status,body:await res.json()};}
+assert.equal((await request({action:'email_send',email:check.email,consent:true},'https://evil.invalid')).status,403);
+authenticated=false;assert.equal((await request({action:'email_status'})).status,401);authenticated=true;
+assert.equal((await request({action:'email_status'})).body.verified,false);assert.equal(providerCalls,0);
+assert.equal((await request({action:'email_send',email:check.email,consent:false})).status,400);assert.equal(providerCalls,0);
+assert.equal((await request({action:'email_send',email:check.email,consent:true,actor:'spoofed'})).body.id,local);
+assert.equal(operations.find(x=>x.args.p_action==='reserve').args.p_actor,actor);
+assert.equal((await request({action:'email_check',id:local,code:'123456'})).body.verified,true);
+assert.equal(operations.find(x=>x.args.p_action==='complete').args.p_approved,true);
+rawFailure=true;const rejected=await request({action:'email_send',email:check.email,consent:true});assert.equal(rejected.status,400);assert(!JSON.stringify(rejected).includes('SECRET_'));
+console.log('PASS actual Edge handler: origin/authentication, explicit send consent, no send on status read, authoritative actor, provider send/check payloads, bound approval, no internal error leakage.');
