@@ -3,7 +3,8 @@
 .player-shift-points-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
 .player-shift-points-heading h2{margin:0;font-size:19px;line-height:1.3}
 .player-shift-points-title{min-width:0}
-.player-shift-points-nickname{margin:4px 0 0;font-size:13px;font-weight:650;color:#153e32;overflow-wrap:anywhere}
+.player-shift-points-nickname{font-size:13px;font-weight:650;color:#153e32;overflow-wrap:anywhere}
+.player-shift-points-period{margin:4px 0 0;font-size:12px;color:#62766b}
 .player-shift-points-heading>span{font-size:12px;color:#62766b;white-space:nowrap}
 .player-shift-points-list{list-style:none;padding:0;margin:0}
 .player-shift-points-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #e1e8e3}

@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {parseHTML} from 'linkedom';
+const code=await readFile(new URL('../regjister/shift-points.js',import.meta.url),'utf8');
+const {createShiftPointsView,mountShiftPoints}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const stamp=Date.parse('2026-12-19T20:00:00Z'),day=86400000;
+const event=(id,alias,amount,age=1000)=>({id,alias,amount,created_at:new Date(stamp-age).toISOString(),note:amount>0?'Stafi shtoi pikë':'Stafi hoqi pikë',table_name:'T1'});
+function harness(load){
+ const {document}=parseHTML('<html><body></body></html>');let clock=stamp-3600000,owner='viewer',next=0;const timers=new Map();
+ const view=createShiftPointsView({document,load,getOwner:()=>owner,now:()=>clock,setTimeout:(fn,ms)=>{timers.set(++next,{fn,ms});return next;},clearTimeout:id=>timers.delete(id)});
+ document.body.append(view.element);return {document,view,timers,setClock:v=>clock=v,setOwner:v=>owner=v};
+}
+let calls=0;
+const cursor={as_of:new Date(stamp).toISOString(),id:'2',source:'staff',created_at:new Date(stamp-2000).toISOString()};
+const h=harness(async({cursor:after})=>{calls++;return {server_time:new Date(stamp).toISOString(),items:after?[event('staff:2','Beni',-10,2000),event('gl:3','Ceni',3,3000)]:[event('staff:1','Ani',7),event('staff:2','Beni',-10,2000),event('gl:old','I vjetër',99,day+1)],next_cursor:after?null:cursor};});
+await h.view.refresh();assert.equal(h.view.element.hidden,false);
+assert.match(h.view.element.textContent,/Pikët e të gjithë lojtarëve/);assert.match(h.view.element.textContent,/24 orët e fundit/);
+assert.match(h.view.element.textContent,/Ani/);assert.match(h.view.element.textContent,/Beni/);assert.match(h.view.element.textContent,/−10 pikë/);assert.doesNotMatch(h.view.element.textContent,/I vjetër|Turni #/);
+h.view.element.querySelector('button').click();await new Promise(setImmediate);
+assert.equal(h.view.element.querySelectorAll('li').length,3);assert.match(h.view.element.textContent,/Ceni/);assert.equal(calls,2);
+h.setClock(stamp-3600000+day);for(const t of [...h.timers.values()])t.fn();
+assert.equal(h.view.element.querySelectorAll('li').length,0);assert.match(h.view.element.textContent,/Ende nuk ka lëvizje/);h.view.dispose();
+const empty=harness(async()=>({items:[],server_time:new Date(stamp).toISOString(),next_cursor:null}));await empty.view.refresh();assert.equal(empty.view.element.hidden,false);empty.view.dispose();
+const xss=harness(async()=>({items:[event('staff:x','<img src=x onerror=alert(1)>',1)],server_time:new Date(stamp).toISOString()}));await xss.view.refresh();assert.equal(xss.view.element.querySelector('img'),null);assert.match(xss.view.element.textContent,/<img/);xss.view.dispose();
+let release;const race=harness(()=>new Promise(resolve=>{release=resolve;}));const pending=race.view.refresh();race.setOwner('another');release({items:[event('staff:private','stale',2)],server_time:new Date(stamp).toISOString()});await pending;assert.equal(race.view.element.hidden,true);race.view.dispose();
+const failed=harness(async()=>{throw Error('denied')});await failed.view.refresh();assert.equal(failed.view.element.hidden,true);failed.view.dispose();
+const {document}=parseHTML('<html><body><div id="root"><div class="tables-grid"></div><section data-merkur-winners="true"></section></div></body></html>');
+let auth={user:{id:'viewer'},access_token:'fixture-only',expires_at:Date.now()/1000+3600},poll,requested,observer;
+const listeners=new Map(),win={APC_CONFIG:{supabaseUrl:'https://example.invalid',supabasePublicKey:'public-fixture'},localStorage:{getItem:()=>JSON.stringify(auth)},MutationObserver:class{constructor(cb){observer=cb;}observe(){}disconnect(){}},addEventListener:(n,f)=>listeners.set(n,f),removeEventListener:n=>listeners.delete(n)};
+const mounted=mountShiftPoints({window:win,document,fetch:async(url,init)=>{requested={url,body:JSON.parse(init.body)};return {ok:true,json:async()=>({items:[event('staff:1','Ani',7),event('gl:2','Beni',2)],server_time:new Date(stamp).toISOString()})};},setInterval:fn=>{poll=fn;return 1;},clearInterval:()=>{}});
+await new Promise(setImmediate);
+assert.match(requested.url,/apc_player_recent_points$/);assert.equal(requested.body.p_cursor,null);
+const grid=document.querySelector('.tables-grid');assert.equal(grid.nextElementSibling.dataset.playerShiftPoints,'true');assert.equal(grid.nextElementSibling.nextElementSibling.hasAttribute('data-merkur-winners'),true);
+listeners.get('focus')();await new Promise(setImmediate);assert.equal(document.querySelectorAll('.player-shift-points').length,1);
+auth=null;poll();assert.equal(document.querySelector('.player-shift-points'),null);mounted.dispose();
+console.log('Passed: all-player aliases, signed points, rolling/server-time expiry, closed/no-shift response, pagination/deduplication, XSS, stale responses, mount order, refresh and logout.');
