@@ -26,26 +26,27 @@ grant execute on function apc_private.apc_portal_snapshot() to authenticated;
 create function public.apc_portal_snapshot() returns jsonb language sql security invoker as $$select apc_private.apc_portal_snapshot()$$;
 revoke all on function public.apc_portal_snapshot() from public,anon;grant execute on function public.apc_portal_snapshot() to authenticated;
 `);
-for(const [name,points] of [['A',10],['B',20],['F',-100]])await db.query("insert into apc_private.apc_scorecard_gl_month_points(month_start,gl_id,points,source_through,source_version) values('2026-12-01',$1,$2,'2026-12-18','2026-12-19T12:00Z')",['GL_'+name,points]);
+for(const [name,points] of [['A',10],['B',20],['F',-100]])await db.query("insert into apc_private.apc_scorecard_gl_month_points(month_start,gl_id,points,earned_points,source_through,source_version) values('2026-12-01',$1,$2,$3,'2026-12-18','2026-12-19T12:00Z')",['GL_'+name,points,name==='F'?9:points]);
 for(const [name,delta,at] of [
  ['A',500,'2026-11-30T23:59:59+01:00'],['A',7,'2026-12-01T00:00:00+01:00'],['A',-2,'2026-12-19T20:00:00+01:00'],
  ['A',20,'2026-12-21T00:00:00+01:00'],['B',1,'2026-12-19T12:00Z'],['C',4,'2026-12-02T12:00Z'],
  ['D',50,'2026-12-03T12:00Z'],['E',30,'2026-12-03T12:00Z'],['F',-1,'2026-12-03T12:00Z'],['Staff',99,'2026-12-03T12:00Z'],
- ['A',3,'2027-01-01T00:00:00+01:00'],['B',2,'2027-01-01T00:00:01+01:00'],['A',100,'2027-01-02T12:00Z']
+ ['Z',-200,'2026-12-10T12:00Z'],['A',-50,'2027-01-01T01:00:00+01:00'],['A',3,'2027-01-01T00:00:00+01:00'],['B',2,'2027-01-01T00:00:01+01:00'],['A',100,'2027-01-02T12:00Z']
 ])await db.query('insert into apc_private.apc_staff_point_adjustments(player_id,delta,created_at) values($1,$2,$3)',[ids[name],delta,at]);
 async function as(name){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[name]||'']);await db.exec('set role authenticated');}
 const snapshot=async()=>(await db.query('select public.apc_portal_snapshot() r')).rows[0].r;
 await as('A');let result=await snapshot(),s=result.scorecard;
-assert.equal(result.balance,99999);assert.equal(s.balance,15);assert.equal(s.rank,2);assert.equal(s.basis,'gl_plus_app');assert.equal(s.month_start,'2026-12-01');assert.equal(s.gl_through,'2026-12-18');
-assert.deepEqual(s.board.map(x=>[x.alias,Number(x.score)]),[['B',21],['A',15],['C',4],['Z',0]]);
-assert.equal(s.history.length,3);assert.equal(s.history.reduce((n,x)=>n+Number(x.amount),0),15);
+assert.equal(result.balance,99999);assert.equal(s.balance,17);assert.equal(s.rank,2);assert.equal(s.basis,'gl_plus_app');assert.equal(s.month_start,'2026-12-01');assert.equal(s.gl_through,'2026-12-18');assert.equal(s.calculation,'positive_additions');assert.ok(s.history.every(x=>Number(x.amount)>0));
+assert.deepEqual(s.board.map(x=>[x.alias,Number(x.score)]),[['B',21],['A',17],['F',9],['C',4],['Z',0]]);
+assert.equal(s.history.length,2);assert.equal(s.history.reduce((n,x)=>n+Number(x.amount),0),17);
 assert.ok(s.history.some(x=>x.id.startsWith('gl-month:')));
 await assert.rejects(()=>db.query("select apc_private.apc_month_scorecard($1)",[ids.B]));
 await assert.rejects(()=>db.query('select * from apc_private.apc_scorecard_gl_month_points'));
 await as('D');assert.equal((await snapshot()).scorecard,null);
 await as('E');assert.equal((await snapshot()).scorecard,null);
 await as('Staff');assert.equal((await snapshot()).scorecard,null);
-await as('F');s=(await snapshot()).scorecard;assert.equal(s.balance,-101);assert.equal(s.rank,null);assert.ok(!s.board.some(x=>x.id===ids.F));
+await as('F');s=(await snapshot()).scorecard;assert.equal(s.balance,9);assert.equal(s.rank,3);assert.ok(s.history.every(x=>Number(x.amount)>0));
+await as('Z');s=(await snapshot()).scorecard;assert.equal(s.balance,0);assert.equal(s.history.length,0);
 await db.exec('reset role');await install('2027-01-01T11:00:00Z');
 await as('A');s=(await snapshot()).scorecard;assert.equal(s.balance,3);assert.equal(s.rank,1);assert.equal(s.basis,'app_only');assert.equal(s.gl_through,null);assert.equal(s.history.length,1);assert.ok(s.history.every(x=>x.id.startsWith('app:')));
 await as('B');assert.equal((await snapshot()).scorecard.balance,2);
@@ -56,12 +57,13 @@ await db.exec('reset role');await db.exec('set role anon');await assert.rejects(
 const source=await readFile(new URL('../portal-src/src/lib/scorecard.ts',import.meta.url),'utf8');
 const plain=source.replaceAll('export function ','function ').replaceAll('value:any','value').replaceAll('(s:string)','(s)');
 const {currentMonthScorecard,scorecardPeriodNote}=Function(plain+';return {currentMonthScorecard,scorecardPeriodNote};')();
-const dec={month_start:'2026-12-01',as_of:'2026-12-20T12:00Z',basis:'gl_plus_app',gl_through:'2026-12-18',board:[],history:[]};
+const dec={calculation:'positive_additions',month_start:'2026-12-01',as_of:'2026-12-20T12:00Z',basis:'gl_plus_app',gl_through:'2026-12-18',board:[],history:[]};
+assert.equal(currentMonthScorecard({...dec,calculation:undefined},Date.parse('2026-12-20T12:00Z')),null);
 assert.ok(currentMonthScorecard(dec,Date.parse('2026-12-31T23:59:59+01:00')));
 assert.equal(currentMonthScorecard(dec,Date.parse('2027-01-01T00:00:00+01:00')),null);
 assert.match(scorecardPeriodNote(dec),/18.*12.*2026/);
 assert.match(scorecardPeriodNote({...dec,basis:'app_only'}),/Vetëm pikët nga stafi/);
-const bundle=await readFile(new URL('../regjister/assets/index-monthly-scorecard-v1.js',import.meta.url),'utf8');
+const bundle=await readFile(new URL('../regjister/assets/index-monthly-earned-scorecard-v2.js',import.meta.url),'utf8');
 const part=bundle.slice(bundle.indexOf('f===`score`&&(Xe?'),bundle.indexOf('f===`profile`&&',bundle.indexOf('f===`score`&&(Xe?')));
 assert.ok(part.includes('merkurMtd?.balance'));assert.ok(!part.includes('A.balance'));assert.ok(!part.includes('A.history'));assert.ok(part.includes('Scorecard i muajit'));
-console.log('Passed: reconciled December GL + app; January app only; timezone/month boundary; automatic zero reset; signed points and ranks; own monthly history; lifetime balances unchanged; identity/role/private-table access; stale previous-month UI rejected.');
+console.log('Passed: reconciled December GL + app; January app only; timezone/month boundary; automatic zero reset; positive additions only; redemptions and negative adjustments excluded; ranks; own monthly history; lifetime balances unchanged; identity/role/private-table access; stale previous-month UI rejected.');

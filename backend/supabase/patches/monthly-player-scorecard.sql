@@ -1,14 +1,25 @@
--- Current-month scorecard. December 2026 includes a reconciled GL monthly snapshot.
+-- Current-month scorecard counts only positive point additions, never redemptions or old balances.
+-- December 2026 includes a reconciled GL monthly snapshot of positive additions.
 -- From January 2027 onward only app staff adjustments participate. Lifetime balances remain unchanged.
 create table if not exists apc_private.apc_scorecard_gl_month_points (
  month_start date not null check(month_start=date '2026-12-01'),
  gl_id text not null,
  points numeric(18,2) not null,
+ earned_points numeric(18,2) check(earned_points>=0),
  source_through date not null check(source_through>=date '2026-12-01' and source_through<date '2027-01-01'),
  source_version timestamptz not null,
  loaded_at timestamptz not null default now(),
  primary key(month_start,gl_id)
 );
+-- Existing installations must backfill earned_points from the same reconciled transactions.
+-- Insert the private backfill here before running the completeness guard below.
+alter table apc_private.apc_scorecard_gl_month_points add column if not exists earned_points numeric(18,2) check(earned_points>=0);
+do $guard$ begin
+ if exists(select 1 from apc_private.apc_scorecard_gl_month_points where earned_points is null) then
+  raise exception 'Reconcile positive GL monthly additions before activating the scorecard';
+ end if;
+end $guard$;
+alter table apc_private.apc_scorecard_gl_month_points alter column earned_points set not null;
 alter table apc_private.apc_scorecard_gl_month_points enable row level security;
 revoke all on apc_private.apc_scorecard_gl_month_points from public,anon,authenticated;
 
@@ -22,13 +33,13 @@ returns jsonb language sql security invoker set search_path='' as $function$
  ), app_totals as (
   select a.player_id,sum(a.delta)::numeric as points,max(a.created_at) as as_of
   from apc_private.apc_staff_point_adjustments a cross join bounds b
-  where a.created_at>=b.starts_at and a.created_at<b.ends_at and a.created_at<=b.stamp group by a.player_id
+  where a.delta>0 and a.created_at>=b.starts_at and a.created_at<b.ends_at and a.created_at<=b.stamp group by a.player_id
  ), gl_points as (
   select g.* from apc_private.apc_scorecard_gl_month_points g cross join bounds b
   where b.month=date '2026-12-01' and g.month_start=b.month
  ), totals as (
   select m.id,m.alias,m.verified,m.ranking_consent,m.archived_at,
-   coalesce(g.points,0)+coalesce(a.points,0) as points
+   coalesce(g.earned_points,0)+coalesce(a.points,0) as points
   from public.apc_members m left join app_totals a on a.player_id=m.id left join gl_points g on g.gl_id=m.gl_id
  ), ranked as (
   select t.id,t.alias,t.points as score,row_number() over(order by t.points desc,t.alias,t.id) as rank
@@ -36,18 +47,18 @@ returns jsonb language sql security invoker set search_path='' as $function$
    and not exists(select 1 from public.apc_staff s where s.user_id=t.id)
  ), own_history as (
   select 'app:'||a.id::text as id,a.delta::numeric as amount,
-   case when a.delta>0 then 'Stafi shtoi pikë' else 'Stafi hoqi pikë' end as note,a.created_at
-  from apc_private.apc_staff_point_adjustments a cross join bounds b where a.player_id=p_player
+   'Stafi shtoi pikë'::text as note,a.created_at
+  from apc_private.apc_staff_point_adjustments a cross join bounds b where a.player_id=p_player and a.delta>0
    and a.created_at>=b.starts_at and a.created_at<b.ends_at and a.created_at<=b.stamp
   union all
-  select 'gl-month:'||g.month_start::text,g.points,'Pikët mujore nga GL (deri më '||to_char(g.source_through,'DD/MM/YYYY')||')',g.source_version
-  from gl_points g join public.apc_members m on m.gl_id=g.gl_id where m.id=p_player
+  select 'gl-month:'||g.month_start::text,g.earned_points,'Pikët e shtuara nga GL (deri më '||to_char(g.source_through,'DD/MM/YYYY')||')',g.source_version
+  from gl_points g join public.apc_members m on m.gl_id=g.gl_id where m.id=p_player and g.earned_points>0
  ), recent as (
   select * from own_history order by created_at desc,id desc limit 50
  )
  select jsonb_build_object(
   'month_start',b.month,'month_end',(b.month+interval '1 month')::date,'from',b.starts_at,'as_of',b.stamp,'timezone','Europe/Tirane',
-  'basis',case when b.month=date '2026-12-01' then 'gl_plus_app' else 'app_only' end,
+  'calculation','positive_additions','basis',case when b.month=date '2026-12-01' then 'gl_plus_app' else 'app_only' end,
   'gl_through',(select max(source_through) from gl_points),
   'balance',(select points from totals where id=p_player),
   'rank',(select rank from ranked where id=p_player),
