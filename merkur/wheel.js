@@ -1,5 +1,5 @@
-import {createRulesPanel} from './rules.js?v=8';
-// Rrotullo Merkurin: four-hour spins and promotional progress, with server-authoritative draws.
+import {createRulesPanel} from './rules.js?v=9';
+// Rrotullo Merkurin: hourly spins and promotional progress, with server-authoritative draws.
 export const SYMBOLS={star:'⭐',crown:'👑',heart:'💛',sparkles:'✨',sun:'☀️',moon:'🌙',diamond:'💎',clap:'👏'};
 export const COLORS=['#285979','#36846f','#a97c22','#725891','#ae6559','#3c7b8c','#a4714b','#50725c'];
 const NONWINNING_COLOR='#a97c22',OTHER_COLORS=COLORS.filter(color=>color!==NONWINNING_COLOR);
@@ -49,7 +49,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
  const formatExpiry=value=>new Intl.DateTimeFormat('sq-AL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/Tirane'}).format(new Date(value));
  const isExpired=spin=>spin.won!==false&&!spin.redeemed_at&&(spin.status==='expired'||(spin.expires_at&&Date.parse(spin.expires_at)<=now()+serverOffset));
  const badgeState=spin=>spin.redeemed_at||spin.status==='used'?'I përdorur':isExpired(spin)?'I skaduar':spin.expires_at?'Vlen deri '+formatExpiry(spin.expires_at):'Distinktiv virtual';
- const award=(spin,headline)=>partial(spin)?node('div',{class:'merkur-award'},node('span',{class:'merkur-award-icon','aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('div',{},node('small',{},'DALJE E REGJISTRUAR'),node('strong',{},hitLabel(spin)),node('span',{},spin.hit_goal-spin.hit_number===1?'Të duhet edhe 1 dalje.':'Të duhen edhe '+(spin.hit_goal-spin.hit_number)+' dalje.'))):isFreeSpin(spin)?node('div',{class:'merkur-award merkur-free-award'},node('span',{class:'merkur-award-icon','aria-hidden':'true'},'✨'),node('div',{},node('small',{},headline),node('strong',{},'2 rrotullime falas'),node('span',{},'U shtuan automatikisht në llogarinë tënde.'))):spin.won===false?node('div',{class:'merkur-ready merkur-no-win'},node('span',{},'Herën tjetër'),node('p',{},availableSpins(state)>0?'Ke ende rrotullime falas. Provo përsëri!':'Prit rrotullimin e radhës.')):node('div',{class:'merkur-award'+(spin.redeemed_at?' merkur-used':'')},node('span',{class:'merkur-award-icon','aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('div',{},node('small',{},headline),node('strong',{},spin.title),node('span',{class:'merkur-badge-state'},badgeState(spin))));
+ const award=(spin,headline)=>partial(spin)?node('div',{class:'merkur-award'},node('span',{class:'merkur-award-icon','aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('div',{},node('small',{},'DALJE E REGJISTRUAR'),node('strong',{},hitLabel(spin)),node('span',{},'Që ta fitosh, duhet të të bjerë edhe '+(spin.hit_goal-spin.hit_number)+' herë.'))):isFreeSpin(spin)?node('div',{class:'merkur-award merkur-free-award'},node('span',{class:'merkur-award-icon','aria-hidden':'true'},'✨'),node('div',{},node('small',{},headline),node('strong',{},'2 rrotullime falas'),node('span',{},'U shtuan automatikisht në llogarinë tënde.'))):spin.won===false?node('div',{class:'merkur-ready merkur-no-win'},node('span',{},'Herën tjetër'),node('p',{},availableSpins(state)>0?'Ke ende rrotullime falas. Provo përsëri!':'Prit rrotullimin e radhës.')):node('div',{class:'merkur-award'+(spin.redeemed_at?' merkur-used':'')},node('span',{class:'merkur-award-icon','aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('div',{},node('small',{},spin.won&&spin.hit_goal?'FITOVE · '+spin.hit_number+'/'+spin.hit_goal:headline),node('strong',{},spin.title),node('span',{class:'merkur-badge-state'},badgeState(spin))));
  function personalHistory(history){const visible=history.filter(spin=>!isExpired(spin));return node('section',{class:'merkur-history'},node('h3',{},'Rrotullimet e mia'),visible.length?node('div',{class:'merkur-history-list'},visible.map(spin=>node('div',{class:'merkur-history-item'+(spin.redeemed_at?' merkur-used':'')},node('span',{'aria-hidden':'true'},SYMBOLS[spin.symbol]||'✨'),node('div',{},node('strong',{},partial(spin)?hitLabel(spin):isFreeSpin(spin)?'2 rrotullime falas':spin.won===false?'Herën tjetër':spin.title),isFreeSpin(spin)?node('small',{},'+2 rrotullime'):spin.won!==false?node('small',{class:'merkur-badge-state'},badgeState(spin)):null),node('time',{datetime:spin.day},formatDay(spin.day))))):node('p',{class:'merkur-muted'},'Ende pa rrotullime.'));}
  function scheduleExpiry(){
   clearTimeout(expiryTimer);if(staff)return;
@@ -97,7 +97,15 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
  function frame(){wrap.replaceChildren(notice);}
  function renderPlayer(){
   frame();const data=state,badges=wheelSectors(data.badges||[]);
-  const heading=node('div',{class:'merkur-intro'},node('span',{class:'merkur-eyebrow'},'1 RROTULLIM FALAS ÇDO 4 ORË'),node('h2',{},'Rrotullo Merkurin'),node('p',{},'Mblidh daljet gjatë të njëjtit promocion. Mund të jenë edhe në ditë të ndryshme.'));
+  const goals=data.period?(data.progress||[]).filter(item=>item.required>1):[];
+  const heading=node('div',{class:'merkur-intro'},node('span',{class:'merkur-eyebrow'},'1 RROTULLIM FALAS ÇDO ORË'),node('h2',{},goals.length?'Si fitohen çmimet?':'Rrotullo Merkurin'));
+  if(goals.length){
+   const rules=node('div',{class:'merkur-hit-rules'});
+   for(const item of goals){
+    rules.append(node('div',{},node('strong',{},item.title),node('span',{},'E fiton kur të bie ',node('b',{},item.required+' herë'),'.')));
+   }
+   heading.append(rules,node('p',{},'Daljet numërohen brenda të njëjtit promocion. Nuk ka nevojë të jenë radhazi.'));
+  }
   const layout=node('div',{class:'merkur-play-layout'}),wheelBox=node('div',{class:'merkur-wheel-box'}),pointer=node('span',{class:'merkur-pointer','aria-hidden':'true'});let svg=drawWheel(badges,doc);
   if(data.today){const index=badges.findIndex(b=>b.id===spinSegment(data.today));if(index>=0)rotation=wheelRotation(index,badges.length,0)%360;else rotation=0;svg.style.transform='rotate('+rotation+'deg)';}
   const needsVerification=data.verified!==true||data.verification_required===true;

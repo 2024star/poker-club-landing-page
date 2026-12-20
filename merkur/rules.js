@@ -19,7 +19,7 @@ export function createRulesPanel({document:doc=document,data,badges,api,onChange
  }
  function render(){
   root.replaceChildren();const notice=el('p',{class:'merkur-status',role:'status','aria-live':'polite'});
-  root.append(el('div',{class:'merkur-rules-heading'},el('span',{class:'merkur-eyebrow'},'KONTROLLI I FITUESVE'),el('h3',{},'Cili fiton, çfarë dhe kur'),el('p',{},'Një rrotullim falas çdo 4 orë, plus bonuset. Bileta 10M kërkon 3 dalje dhe Kavo 2 brenda të njëjtit promocion. Maksimumi një distinktiv për lojtar në të njëjtën periudhë.')),notice);
+  root.append(el('div',{class:'merkur-rules-heading'},el('span',{class:'merkur-eyebrow'},'KONTROLLI I FITUESVE'),el('h3',{},'Cili fiton, çfarë dhe kur'),el('p',{},'Një rrotullim falas çdo orë, plus bonuset. Lojtari fiton Biletën 10M kur i bie 3 herë dhe Kavo kur i bie 2 herë. Daljet duhet të jenë brenda të njëjtit promocion, edhe nëse nuk janë radhazi. Maksimumi një distinktiv për lojtar në të njëjtën periudhë.')),notice);
   if(current.can_manage){
    const form=el('form',{class:'merkur-form merkur-period-form'}),title=el('input',{name:'period_title',required:'',maxlength:80,placeholder:'P.sh. Distinktivet e kësaj jave'}),mode=el('select',{name:'period_mode'}),start=el('input',{name:'period_start',type:'datetime-local',required:'',value:localInput()}),end=el('input',{name:'period_end',type:'datetime-local',required:'',value:weekEnd()});
    mode.append(el('option',{value:'random',selected:''},'Rastësor gjatë periudhës'),el('option',{value:'manual'},'Fituesit i cakton administratori'));

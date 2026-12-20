@@ -41,3 +41,10 @@
 .merkur-progress small{display:block;color:#536679;font-size:13px;line-height:1.45}
 .merkur-progress>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #e6ebef;margin:6px 0;font-weight:600;overflow-wrap:anywhere}
 .merkur-progress strong{font-variant-numeric:tabular-nums;color:#1d6551;background:#e7f3ec;border-radius:8px;padding:3px 10px;flex-shrink:0}
+
+.merkur-hit-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:10px 0}
+.merkur-hit-rules>div{background:#e7f3ec;border-radius:12px;padding:10px 14px;display:grid;gap:2px;line-height:1.35;overflow-wrap:anywhere}
+.merkur-hit-rules strong{font-size:17px;color:#17533e}
+.merkur-hit-rules span{font-size:15px;color:#203d50}
+.merkur-hit-rules b{white-space:nowrap;color:#145238}
+.merkur-intro .merkur-hit-rules+p{font-size:14px}
