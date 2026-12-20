@@ -47,6 +47,20 @@ await as('E');assert.equal((await snapshot()).scorecard,null);
 await as('Staff');assert.equal((await snapshot()).scorecard,null);
 await as('F');s=(await snapshot()).scorecard;assert.equal(s.balance,9);assert.equal(s.rank,3);assert.ok(s.history.every(x=>Number(x.amount)>0));
 await as('Z');s=(await snapshot()).scorecard;assert.equal(s.balance,0);assert.equal(s.history.length,0);
+// A user-confirmed monthly total replaces all earlier GL/app contributions for that GL identity.
+await db.exec('reset role');
+const last=(await db.query('select max(id) id from apc_private.apc_staff_point_adjustments')).rows[0].id;
+await db.query("insert into apc_private.apc_scorecard_month_baselines(month_start,gl_id,points,app_after_id,effective_at,source_ref,request_key,reason) values('2026-12-01','GL_A',12,$1,'2026-12-20T12:00Z','private-source','request-1','confirmed monthly total')",[last]);
+await as('A');result=await snapshot();s=result.scorecard;assert.equal(s.balance,12);assert.equal(result.balance,99999);assert.equal(s.history.length,2);assert.ok(s.history.every(x=>!x.id.startsWith('month-baseline:')));
+await assert.rejects(()=>db.query('select * from apc_private.apc_scorecard_month_baselines'));
+await as('B');assert.equal((await snapshot()).scorecard.balance,21);
+await db.exec('reset role');
+await db.query("insert into apc_private.apc_staff_point_adjustments(player_id,delta,created_at) values($1,3,'2026-12-20T12:00:01Z'),($1,-200,'2026-12-20T12:00:02Z')",[ids.A]);
+await install('2026-12-20T12:00:03Z');await as('A');s=(await snapshot()).scorecard;assert.equal(s.balance,15);assert.equal(s.history.length,3);assert.equal(s.history.reduce((n,x)=>n+Number(x.amount),0),20);
+// No app account is required to record a GL baseline; a later linked, verified profile receives it.
+await db.exec('reset role');await db.query("insert into apc_private.apc_scorecard_month_baselines(month_start,gl_id,points,app_after_id,effective_at,source_ref,request_key,reason) values('2026-12-01','GL_Later',8,$1,'2026-12-20T12:00Z','private-source','request-2','confirmed monthly total')",[last]);
+ids.Later=randomUUID();await db.query("insert into public.apc_members values($1,'Later','GL_Later',true,true,null)",[ids.Later]);
+await as('Later');assert.equal((await snapshot()).scorecard.balance,8);
 await db.exec('reset role');await install('2027-01-01T11:00:00Z');
 await as('A');s=(await snapshot()).scorecard;assert.equal(s.balance,3);assert.equal(s.rank,1);assert.equal(s.basis,'app_only');assert.equal(s.gl_through,null);assert.equal(s.history.length,1);assert.ok(s.history.every(x=>x.id.startsWith('app:')));
 await as('B');assert.equal((await snapshot()).scorecard.balance,2);
@@ -66,4 +80,4 @@ assert.match(scorecardPeriodNote({...dec,basis:'app_only'}),/Vetëm pikët nga s
 const bundle=await readFile(new URL('../regjister/assets/index-monthly-earned-scorecard-v2.js',import.meta.url),'utf8');
 const part=bundle.slice(bundle.indexOf('f===`score`&&(Xe?'),bundle.indexOf('f===`profile`&&',bundle.indexOf('f===`score`&&(Xe?')));
 assert.ok(part.includes('merkurMtd?.balance'));assert.ok(!part.includes('A.balance'));assert.ok(!part.includes('A.history'));assert.ok(part.includes('Scorecard i muajit'));
-console.log('Passed: reconciled December GL + app; January app only; timezone/month boundary; automatic zero reset; positive additions only; redemptions and negative adjustments excluded; ranks; own monthly history; lifetime balances unchanged; identity/role/private-table access; stale previous-month UI rejected.');
+console.log('Passed: reconciled December GL + app; January app only; timezone/month boundary; automatic zero reset; positive additions only; redemptions and negative adjustments excluded; ranks; own monthly history; lifetime balances unchanged; confirmed monthly baselines; future positive increments; later-linked accounts; identity/role/private-table access; stale previous-month UI rejected.');

@@ -23,6 +23,32 @@ alter table apc_private.apc_scorecard_gl_month_points alter column earned_points
 alter table apc_private.apc_scorecard_gl_month_points enable row level security;
 revoke all on apc_private.apc_scorecard_gl_month_points from public,anon,authenticated;
 
+-- User-confirmed December totals are anchored once; subsequent positive app entries add to them.
+-- Store source references and request keys privately. Keep every correction as an audit event.
+create table if not exists apc_private.apc_scorecard_month_baselines (
+ id bigint generated always as identity primary key,
+ month_start date not null check(month_start=date '2026-12-01'),
+ gl_id text not null,
+ player_id uuid,
+ points numeric(18,2) not null check(points>=0),
+ personal_points numeric(18,2) check(personal_points>=0),
+ personal_previous numeric(18,2),
+ month_previous numeric(18,2),
+ app_after_id bigint not null check(app_after_id>=0),
+ effective_at timestamptz not null,
+ source_ref text not null,
+ request_key text not null unique,
+ reason text not null,
+ created_at timestamptz not null default clock_timestamp(),
+ check(effective_at>=month_start::timestamp at time zone 'Europe/Tirane'
+  and effective_at<(month_start+interval '1 month')::timestamp at time zone 'Europe/Tirane')
+);
+create index if not exists apc_scorecard_month_baselines_lookup
+ on apc_private.apc_scorecard_month_baselines(month_start,gl_id,effective_at desc,id desc);
+alter table apc_private.apc_scorecard_month_baselines enable row level security;
+revoke all on apc_private.apc_scorecard_month_baselines from public,anon,authenticated;
+revoke all on sequence apc_private.apc_scorecard_month_baselines_id_seq from public,anon,authenticated;
+
 create or replace function apc_private.apc_month_scorecard(p_player uuid)
 returns jsonb language sql security invoker set search_path='' as $function$
  with period as materialized (
@@ -30,17 +56,25 @@ returns jsonb language sql security invoker set search_path='' as $function$
  ), bounds as (
   select *,month::timestamp at time zone 'Europe/Tirane' as starts_at,
    (month+interval '1 month')::timestamp at time zone 'Europe/Tirane' as ends_at from period
+ ), baselines as (
+  select distinct on(coalesce(o.player_id::text,'gl:'||o.gl_id)) o.*
+  from apc_private.apc_scorecard_month_baselines o cross join bounds b
+  where o.month_start=b.month and o.effective_at<=b.stamp
+  order by coalesce(o.player_id::text,'gl:'||o.gl_id),o.effective_at desc,o.id desc
  ), app_totals as (
   select a.player_id,sum(a.delta)::numeric as points,max(a.created_at) as as_of
   from apc_private.apc_staff_point_adjustments a cross join bounds b
-  where a.delta>0 and a.created_at>=b.starts_at and a.created_at<b.ends_at and a.created_at<=b.stamp group by a.player_id
+  join public.apc_members m on m.id=a.player_id
+  left join baselines o on o.player_id=m.id or (o.player_id is null and o.gl_id=m.gl_id)
+  where (o.id is null or a.id>o.app_after_id) and a.delta>0 and a.created_at>=b.starts_at and a.created_at<b.ends_at and a.created_at<=b.stamp group by a.player_id
  ), gl_points as (
   select g.* from apc_private.apc_scorecard_gl_month_points g cross join bounds b
   where b.month=date '2026-12-01' and g.month_start=b.month
  ), totals as (
   select m.id,m.alias,m.verified,m.ranking_consent,m.archived_at,
-   coalesce(g.earned_points,0)+coalesce(a.points,0) as points
+   coalesce(o.points,g.earned_points,0)+coalesce(a.points,0) as points
   from public.apc_members m left join app_totals a on a.player_id=m.id left join gl_points g on g.gl_id=m.gl_id
+  left join baselines o on o.player_id=m.id or (o.player_id is null and o.gl_id=m.gl_id)
  ), ranked as (
   select t.id,t.alias,t.points as score,row_number() over(order by t.points desc,t.alias,t.id) as rank
   from totals t where t.verified and t.ranking_consent and t.archived_at is null and t.points>=0
@@ -48,11 +82,13 @@ returns jsonb language sql security invoker set search_path='' as $function$
  ), own_history as (
   select 'app:'||a.id::text as id,a.delta::numeric as amount,
    'Stafi shtoi pikë'::text as note,a.created_at
-  from apc_private.apc_staff_point_adjustments a cross join bounds b where a.player_id=p_player and a.delta>0
+  from apc_private.apc_staff_point_adjustments a cross join bounds b
+  where a.player_id=p_player and a.delta>0
    and a.created_at>=b.starts_at and a.created_at<b.ends_at and a.created_at<=b.stamp
   union all
   select 'gl-month:'||g.month_start::text,g.earned_points,'Pikët e shtuara nga GL (deri më '||to_char(g.source_through,'DD/MM/YYYY')||')',g.source_version
   from gl_points g join public.apc_members m on m.gl_id=g.gl_id where m.id=p_player and g.earned_points>0
+
  ), recent as (
   select * from own_history order by created_at desc,id desc limit 50
  )
