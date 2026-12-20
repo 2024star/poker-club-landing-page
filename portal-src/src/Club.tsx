@@ -33,7 +33,7 @@ export default function Club(){
  const scoreAllowed=!!demo||!!staff||!!me?.verified;
  const visibleNav=staffPortal?[...portalNav,['reports','Raporti',BarChart3] as const,...(admin?[['settings','Cilësime',Settings] as const]:[])]:portalNav;
  const serverNow=demo?tick:lastUpdated&&data?.server_time?tick+(new Date(data.server_time).getTime()-lastUpdated):tick;
- const scorecard=currentMonthScorecard(data?.scorecard,serverNow),board=scorecard?.board||[],rank=scorecard?.rank||0;
+ const scorecard=currentMonthScorecard(data?.scorecard,serverNow),board=(scorecard?.board||[]).slice(0,5),rank=scorecard?.rank||0;
 
  useEffect(()=>{if(!roomAllowed&&['table','table_close','enqueue','queue_move','presence','transfer','seat_player','finish','remove','verify','link'].includes(modal)){setModal('');setSelected(null)}},[roomAllowed,modal]);
  const callAlerts=useCallAlerts(own,serverNow,!!data&&!staffPortal&&roomAllowed);
