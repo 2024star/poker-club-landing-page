@@ -33,3 +33,11 @@
 .merkur-redemption{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #d7e3dc;border-radius:12px;padding:14px;margin-bottom:10px}.merkur-redemption>span{font-size:28px}.merkur-redemption>div{display:flex;flex:1;min-width:0;flex-direction:column;overflow-wrap:anywhere}.merkur-redemption strong{font-size:15px}.merkur-redemption small,.merkur-redemption time{font-size:12px;color:#61728a}.merkur-redemption>div>span{font-size:14px}.merkur-badge-state{font-size:12px;color:#536b81}.merkur-used{opacity:.7}
 @media(max-width:700px){.merkur-redemption{flex-wrap:wrap}.merkur-redemption .merkur-redeem{width:100%}}
 
+
+.merkur-next{font-size:14px;margin:0 0 14px;color:#334d65}
+.merkur-next time{font-weight:750;white-space:nowrap}
+.merkur-progress{background:#fff;border:1px solid #d8e3ec;border-radius:16px;padding:14px 16px;text-align:left}
+.merkur-progress h3{margin:0;font-size:17px}
+.merkur-progress small{display:block;color:#536679;font-size:13px;line-height:1.45}
+.merkur-progress>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #e6ebef;margin:6px 0;font-weight:600;overflow-wrap:anywhere}
+.merkur-progress strong{font-variant-numeric:tabular-nums;color:#1d6551;background:#e7f3ec;border-radius:8px;padding:3px 10px;flex-shrink:0}
