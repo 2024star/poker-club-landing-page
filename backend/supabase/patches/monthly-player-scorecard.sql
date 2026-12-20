@@ -1,0 +1,75 @@
+-- Current-month scorecard. December 2026 includes a reconciled GL monthly snapshot.
+-- From January 2027 onward only app staff adjustments participate. Lifetime balances remain unchanged.
+create table if not exists apc_private.apc_scorecard_gl_month_points (
+ month_start date not null check(month_start=date '2026-12-01'),
+ gl_id text not null,
+ points numeric(18,2) not null,
+ source_through date not null check(source_through>=date '2026-12-01' and source_through<date '2027-01-01'),
+ source_version timestamptz not null,
+ loaded_at timestamptz not null default now(),
+ primary key(month_start,gl_id)
+);
+alter table apc_private.apc_scorecard_gl_month_points enable row level security;
+revoke all on apc_private.apc_scorecard_gl_month_points from public,anon,authenticated;
+
+create or replace function apc_private.apc_month_scorecard(p_player uuid)
+returns jsonb language sql security invoker set search_path='' as $function$
+ with period as materialized (
+  select statement_timestamp() as stamp,date_trunc('month',statement_timestamp() at time zone 'Europe/Tirane')::date as month
+ ), bounds as (
+  select *,month::timestamp at time zone 'Europe/Tirane' as starts_at,
+   (month+interval '1 month')::timestamp at time zone 'Europe/Tirane' as ends_at from period
+ ), app_totals as (
+  select a.player_id,sum(a.delta)::numeric as points,max(a.created_at) as as_of
+  from apc_private.apc_staff_point_adjustments a cross join bounds b
+  where a.created_at>=b.starts_at and a.created_at<b.ends_at and a.created_at<=b.stamp group by a.player_id
+ ), gl_points as (
+  select g.* from apc_private.apc_scorecard_gl_month_points g cross join bounds b
+  where b.month=date '2026-12-01' and g.month_start=b.month
+ ), totals as (
+  select m.id,m.alias,m.verified,m.ranking_consent,m.archived_at,
+   coalesce(g.points,0)+coalesce(a.points,0) as points
+  from public.apc_members m left join app_totals a on a.player_id=m.id left join gl_points g on g.gl_id=m.gl_id
+ ), ranked as (
+  select t.id,t.alias,t.points as score,row_number() over(order by t.points desc,t.alias,t.id) as rank
+  from totals t where t.verified and t.ranking_consent and t.archived_at is null and t.points>=0
+   and not exists(select 1 from public.apc_staff s where s.user_id=t.id)
+ ), own_history as (
+  select 'app:'||a.id::text as id,a.delta::numeric as amount,
+   case when a.delta>0 then 'Stafi shtoi pikë' else 'Stafi hoqi pikë' end as note,a.created_at
+  from apc_private.apc_staff_point_adjustments a cross join bounds b where a.player_id=p_player
+   and a.created_at>=b.starts_at and a.created_at<b.ends_at and a.created_at<=b.stamp
+  union all
+  select 'gl-month:'||g.month_start::text,g.points,'Pikët mujore nga GL (deri më '||to_char(g.source_through,'DD/MM/YYYY')||')',g.source_version
+  from gl_points g join public.apc_members m on m.gl_id=g.gl_id where m.id=p_player
+ ), recent as (
+  select * from own_history order by created_at desc,id desc limit 50
+ )
+ select jsonb_build_object(
+  'month_start',b.month,'month_end',(b.month+interval '1 month')::date,'from',b.starts_at,'as_of',b.stamp,'timezone','Europe/Tirane',
+  'basis',case when b.month=date '2026-12-01' then 'gl_plus_app' else 'app_only' end,
+  'gl_through',(select max(source_through) from gl_points),
+  'balance',(select points from totals where id=p_player),
+  'rank',(select rank from ranked where id=p_player),
+  'board',coalesce((select jsonb_agg(to_jsonb(r) order by r.rank) from ranked r),'[]'::jsonb),
+  'history',coalesce((select jsonb_agg(to_jsonb(h) order by h.created_at desc,h.id desc) from recent h),'[]'::jsonb)
+ ) from bounds b;
+$function$;
+revoke all on function apc_private.apc_month_scorecard(uuid) from public,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION apc_private.apc_portal_snapshot()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare actor uuid:=auth.uid(); payload jsonb;
+begin
+ if actor is null then raise exception 'Identifikohu me email dhe fjalëkalim.'; end if;
+ payload:=apc_private.apc_snapshot(actor);
+ -- The monthly scorecard belongs to this authenticated player only.
+ if (payload->>'role') is null and exists(select 1 from public.apc_members where id=actor and verified and archived_at is null) then
+  payload:=payload||jsonb_build_object('scorecard',apc_private.apc_month_scorecard(actor));
+ else payload:=payload||jsonb_build_object('scorecard',null);end if;
+ return payload || jsonb_build_object('email',auth.jwt()->>'email','phone',coalesce(payload->'me'->>'phone',''),'server_time',clock_timestamp());
+end;$function$
