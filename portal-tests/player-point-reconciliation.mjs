@@ -39,6 +39,8 @@ assert.equal(Number(await value(a)),330);assert.equal((await card(a)).balance,34
 await db.exec("update public.apc_gl_players set points=999999 where gl_id='GL_A'");assert.equal(Number(await value(a)),330);
 await install('2027-01-01T12:00Z');await db.query("insert into apc_private.apc_staff_point_adjustments(player_id,delta,created_at) values($1,2,'2027-01-01T11:00Z')",[a]);
 assert.equal(Number(await value(a)),332);assert.equal((await card(a)).balance,2);assert.equal((await card(a)).basis,'app_only');
+// Staff writes created moments after an RPC starts must affect the personal response immediately.
+await db.query("insert into apc_private.apc_staff_point_adjustments(player_id,delta,created_at) values($1,1,'2027-01-01T12:00:00.001Z')",[a]);assert.equal(Number(await value(a)),333);
 await db.query("insert into public.apc_members(id,gl_id,alias) values($1,null,'Unlinked')",[unlinked]);
 await db.query("insert into apc_private.apc_scorecard_month_baselines(month_start,gl_id,player_id,points,personal_points,app_after_id,effective_at,source_ref,request_key,reason) values('2026-12-01','GL_Unlinked',$1,193,193,$2,'2026-12-20T14:00Z','private-photo','unlinked-correction','confirmed account')",[unlinked,cut]);
 await install('2026-12-20T15:00Z');assert.equal(Number(await value(unlinked)),193);assert.equal((await card(unlinked)).balance,193);assert.equal((await card(unlinked)).history.length,0);

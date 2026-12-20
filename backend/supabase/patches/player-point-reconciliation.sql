@@ -6,7 +6,7 @@ returns numeric language sql stable security invoker set search_path='' as $func
   select sum(a.delta)::numeric from apc_private.apc_staff_point_adjustments a
   join public.apc_members m on m.id=a.player_id
   where ((p_player is not null and m.id=p_player) or (p_player is null and m.gl_id=p_gl))
-   and a.id>o.app_after_id and a.created_at<=statement_timestamp()
+   and a.id>o.app_after_id
  ),0)
  from apc_private.apc_scorecard_month_baselines o
  where (
