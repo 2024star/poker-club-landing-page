@@ -1,6 +1,6 @@
 export function createShiftPointsView({document:doc=document,load,getOwner,now=()=>Date.now(),setTimeout:later=setTimeout,clearTimeout:cancel=clearTimeout}){
  const make=(tag,cls,text)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
- const element=make('section','panel player-shift-points');element.hidden=true;element.dataset.playerShiftPoints='true';element.setAttribute('aria-label','Pikët e të gjithë lojtarëve në 24 orët e fundit');
+ const element=make('section','panel player-shift-points');element.hidden=true;element.dataset.playerShiftPoints='true';element.setAttribute('aria-label','Pikët e lojtarëve të verifikuar në 24 orët e fundit');
  const date=new Intl.DateTimeFormat('sq-AL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/Tirane'});
  const number=new Intl.NumberFormat('sq-AL',{maximumFractionDigits:2}),day=24*3600000;
  let items=[],cursor=null,busy=false,disposed=false,sequence=0,controller=null,loaded=false,expiry=null,offset=0;
@@ -12,7 +12,7 @@ export function createShiftPointsView({document:doc=document,load,getOwner,now=(
  function render(){
   element.replaceChildren();element.hidden=!loaded;if(!loaded)return;
   const heading=make('header','player-shift-points-heading'),title=make('div','player-shift-points-title');
-  title.append(make('h2','','Pikët e të gjithë lojtarëve'),make('p','player-shift-points-period','24 orët e fundit'));heading.append(title);element.append(heading);
+  title.append(make('h2','','Pikët e lojtarëve të verifikuar'),make('p','player-shift-points-period','24 orët e fundit'));heading.append(title);element.append(heading);
   if(!items.length)element.append(make('p','player-shift-points-empty','Ende nuk ka lëvizje pikësh në 24 orët e fundit.'));
   else{
    const list=make('ul','player-shift-points-list');
@@ -60,12 +60,12 @@ export function mountShiftPoints({window:win=window,document:doc=document,fetch:
  }
  function reconcile(){
   const actor=session()?.user.id||'',grid=doc.querySelector('#root .tables-grid');
-  if(!actor||!grid){destroy();return;}
+  if(!actor||!grid||grid.dataset.pointsOwner!==actor){destroy();return;}
   if(actor!==owner||grid!==anchor){destroy();owner=actor;anchor=grid;view=createShiftPointsView({document:doc,load,getOwner:()=>session()?.user.id||''});grid.after(view.element);if(doc.visibilityState!=='hidden')void view.refresh();}
   else if(view.element.previousElementSibling!==grid)grid.after(view.element);
  }
  const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;reconcile();});};
- const observer=new win.MutationObserver(schedule);observer.observe(doc.getElementById('root')||doc.documentElement,{childList:true,subtree:true});
+ const observer=new win.MutationObserver(schedule);observer.observe(doc.getElementById('root')||doc.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-points-owner']});
  const update=()=>{reconcile();if(doc.visibilityState!=='hidden')void view?.invalidate();};
  const visibility=()=>{if(doc.visibilityState==='hidden')view?.suspend();else update();};
  for(const name of ['apc-points-changed','focus','storage','pageshow'])win.addEventListener(name,update);
