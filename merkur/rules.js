@@ -13,7 +13,7 @@ export function createRulesPanel({document:doc=document,data,badges,api,onChange
  const format=value=>new Intl.DateTimeFormat('sq-AL',{timeZone:'Europe/Tirane',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));
  async function mutate(action,payload,notice){
   if(pending)return;pending=true;notice.textContent='Duke ruajtur…';notice.classList.remove('merkur-error');
-  try{const response=await api('rules',action,payload);current=response;onChange(response);render();root.querySelector('[role=status]').textContent='Ndryshimet u ruajtën.';}
+  try{const response=await api('rules',action,payload);current=response;onChange(response);render();root.querySelector('[role=status]').textContent=action==='delete'?'Promocioni u fshi nga lista. Fituesit dhe çmimet u ruajtën.':'Ndryshimet u ruajtën.';}
   catch(error){notice.textContent=error.message||'Nuk u ruajt. Provo përsëri.';notice.classList.add('merkur-error');}
   finally{pending=false;}
  }
@@ -56,6 +56,11 @@ export function createRulesPanel({document:doc=document,data,badges,api,onChange
     }
    }
    if(live&&current.can_manage){const cancel=el('button',{type:'button',class:'merkur-text merkur-cancel-period'},'Mbyll periudhën');cancel.addEventListener('click',()=>void mutate('cancel',{period_id:period.id},notice));card.append(cancel);}
+   if(current.can_manage && period.can_delete===true){
+    const remove=el('button',{type:'button',class:'staff-delete merkur-delete-period','aria-label':'Fshi promocionin '+period.title},'Fshi promocionin');
+    remove.addEventListener('click',()=>void mutate('delete',{period_id:period.id},notice));
+    card.append(remove);
+   }
    list.append(card);
   }
   if(!current.periods?.length)list.append(el('p',{class:'merkur-muted'},'Ende pa periudha. Administratori vendos mënyrën, datat dhe numrin e fituesve.'));

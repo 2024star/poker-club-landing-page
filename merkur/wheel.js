@@ -1,4 +1,4 @@
-import {createRulesPanel} from './rules.js?v=9';
+import {createRulesPanel} from './rules.js?v=10';
 // Rrotullo Merkurin: hourly spins and promotional progress, with server-authoritative draws.
 export const SYMBOLS={star:'⭐',crown:'👑',heart:'💛',sparkles:'✨',sun:'☀️',moon:'🌙',diamond:'💎',clap:'👏'};
 export const COLORS=['#285979','#36846f','#a97c22','#725891','#ae6559','#3c7b8c','#a4714b','#50725c'];

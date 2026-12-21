@@ -1,0 +1,22 @@
+.staff-delete {
+  background: #fff6f5;
+  color: #9e2f2a;
+  border: 1px solid #edc9c4;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 650;
+  font-size: 13px;
+  padding: 9px 14px;
+  min-height: 42px;
+  cursor: pointer;
+}
+.staff-delete:hover { background: #fce5e2; }
+.staff-delete:disabled { opacity: .5; cursor: wait; }
+.merkur-period-card .merkur-delete-period { margin-top: 14px; }
+.staff-shell .closed-room { flex-wrap: wrap; }
+.staff-shell .closed-room > div:first-of-type { flex: 1 1 125px; min-width: 0; overflow-wrap: anywhere; }
+.staff-shell .closed-room .closed-room-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-left:auto; }
+@media (max-width: 540px) {
+  .staff-shell .closed-room .closed-room-actions { flex-basis: 100%; }
+  .staff-shell .closed-room-actions .button { flex: 1; width: auto; min-height: 42px; }
+}
