@@ -1,0 +1,23 @@
+.stats.player-score-stats {
+  margin-top: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.player-score-stats .stat { min-width: 0; }
+.player-score-stats .stat > div { color: var(--green); font-weight: 600; }
+.player-score-stats .stat > strong { overflow-wrap: anywhere; }
+.player-score-stats .stat > strong small { color: var(--muted); }
+.player-score-stats .stat > p { color: #63756c; }
+@media (max-width: 720px) {
+  .stats.player-score-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .player-score-stats .stat { padding: 15px 12px; }
+  .player-score-stats .stat > div { font-size: 13px; line-height: 1.3; min-height: 2.6em; }
+  .player-score-stats .stat:first-child > div { text-wrap: balance; }
+  .player-score-stats .stat > div svg { display: none; }
+  .player-score-stats .stat > strong { font-size: clamp(21px, 6vw, 28px); margin: 9px 0 0; font-variant-numeric: tabular-nums; }
+  .player-score-stats .stat > strong.compact { font-size: clamp(15px, 4vw, 21px); letter-spacing: -.4px; }
+  .player-score-stats .stat > strong small { font-size: 10px; margin-left: 4px; }
+  .player-score-stats .stat:last-child { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 10px; }
+  .player-score-stats .stat:last-child > div { min-height: 0; }
+  .player-score-stats .stat:last-child > strong { grid-area: 1 / 2 / 3 / 3; margin: 0; }
+  .player-score-stats .stat:last-child > p { font-size: 11px; line-height: 1.35; }
+}
