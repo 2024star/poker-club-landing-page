@@ -1,4 +1,4 @@
-import {createRulesPanel} from './rules.js?v=10';
+import {createRulesPanel} from './rules.js?v=11';
 // Rrotullo Merkurin: hourly spins and promotional progress, with server-authoritative draws.
 export const SYMBOLS={star:'⭐',crown:'👑',heart:'💛',sparkles:'✨',sun:'☀️',moon:'🌙',diamond:'💎',clap:'👏'};
 export const COLORS=['#285979','#36846f','#a97c22','#725891','#ae6559','#3c7b8c','#a4714b','#50725c'];
@@ -130,7 +130,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
     const status=item.hits>=item.required?' · Fituar':!item.remaining?' · Mbaruar':'';
     section.append(node('div',{},node('span',{},item.title),node('strong',{},item.hits+'/'+item.required+status)));
    }
-   section.append(node('small',{},data.period_won?'E ke fituar çmimin e këtij promocioni.':'Mund të fitosh një çmim për promocion. Daljet nisin nga zero me promocionin tjetër.'));
+   section.append(node('small',{},'Daljet nisin nga zero me promocionin tjetër.'));
    details.append(section);
   }else if(!data.period)details.append(node('p',{class:'merkur-muted'},'Nuk ka promocion aktiv. Daljet për çmime nuk mblidhen.'));
   details.append(node('p',{class:'merkur-fineprint'},'Bonuset nuk e shtyjnë rrotullimin e radhës. Distinktivet janë simbole virtuale pa vlerë monetare.'),legend(badges));
