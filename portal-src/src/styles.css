@@ -162,3 +162,11 @@
 .archived-registry>summary{font-size:15px;font-weight:700;cursor:pointer;min-height:32px;line-height:1.6}.archived-content{padding-top:12px}
 
 .brand>span:last-child{letter-spacing:1.6px}.sidebar .brand>span:last-child{font-size:25px;letter-spacing:1px}.brand small{text-transform:none}@media(max-width:640px){.shell .brand>span:last-child,.welcome .brand>span:last-child{font-size:23px;letter-spacing:1px}.shell .brand-icon,.welcome .brand-icon{width:29px;height:34px}.shell .brand,.welcome .brand{gap:7px}.shell .brand small,.welcome .brand small{font-size:7px;letter-spacing:.7px}.welcome-header .install-btn{font-size:12px;padding:10px}.staff-shell .sidebar .brand>span:last-child{font-size:24px}}@media(max-width:380px){.app-header .install-btn span{display:none}.app-header .install-btn{padding:10px;min-width:44px}}
+
+/* Direct player contact, immediately before the existing actions toggle. */
+.player-contact-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:nowrap}
+.shell .player-whatsapp-button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:6px 9px;margin:0;border:1px solid #85b99a;border-radius:7px;background:#e7f7ec;color:#136a35;font-family:inherit;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap;text-decoration:none;cursor:pointer}
+.shell .player-whatsapp-button:hover{background:#d3efde}
+.shell .player-whatsapp-button:focus-visible{outline:3px solid #136a35;outline-offset:2px}
+.shell .player-whatsapp-button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:640px){.compact-registry tr.player-row,.compact-registry thead tr{grid-template-columns:minmax(0,1fr) 52px 130px}.player-contact-actions{gap:5px}.shell .player-whatsapp-button{min-height:44px;padding:6px 7px;font-size:12px}.player-contact-actions .player-action-toggle{min-height:44px;flex-shrink:0}}

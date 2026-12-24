@@ -1,5 +1,5 @@
 // Cache only public installation assets. Never cache APIs, documents, sessions or GL data.
-const CACHE='apc-staff-public-v15-minus-ten';
+const CACHE='apc-staff-public-v16-whatsapp';
 const PUBLIC_ASSETS=['/stafi/offline.html','/regjister/icons/merkur-192.png','/regjister/icons/merkur-512.png','/regjister/icons/merkur-apple-touch.png','/stafi/manifest.webmanifest'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC_ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{
@@ -10,8 +10,8 @@ self.addEventListener('activate',event=>{event.waitUntil((async()=>{
  const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
  for(const client of windows){
   const url=new URL(client.url);
-  if(url.origin!==self.location.origin||!['/stafi/','/stafi/index.html','/stafi'].includes(url.pathname)||url.searchParams.get('app_version')==='staff-minus-ten-v1')continue;
-  url.pathname='/stafi/index.html';url.searchParams.set('app_version','staff-minus-ten-v1');
+  if(url.origin!==self.location.origin||!['/stafi/','/stafi/index.html','/stafi'].includes(url.pathname)||url.searchParams.get('app_version')==='staff-whatsapp-v1')continue;
+  url.pathname='/stafi/index.html';url.searchParams.set('app_version','staff-whatsapp-v1');
   // Do not hold activation open while navigation waits for this worker.
   client.navigate(url.href).catch(()=>{});
  }
