@@ -127,7 +127,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
   if(data.period&&data.progress?.length){
    const section=node('section',{class:'merkur-progress'},node('h3',{},'Daljet e mia'),node('small',{},'Deri më '+formatExpiry(data.period.ends_at)));
    for(const item of data.progress){
-    const status=item.hits>=item.required?' · Fituar':!item.remaining?' · Mbaruar':'';
+    const status=item.hits>=item.required?' · Fituar':'';
     section.append(node('div',{},node('span',{},item.title),node('strong',{},item.hits+'/'+item.required+status)));
    }
    section.append(node('small',{},'Daljet nisin nga zero me promocionin tjetër.'));
