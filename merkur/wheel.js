@@ -54,6 +54,8 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
  function scheduleExpiry(){
   clearTimeout(expiryTimer);if(staff)return;
   const deadlines=[state?.today,...(state?.history||[])].filter(spin=>spin&&spin.won!==false&&!spin.redeemed_at&&spin.expires_at).map(spin=>Date.parse(spin.expires_at)).filter(value=>value>now()+serverOffset);
+  const cutoff=Date.parse('2026-12-27T03:00:00+01:00');
+  if(now()+serverOffset>=Date.parse('2026-12-26T23:30:00+01:00')&&now()+serverOffset<cutoff)deadlines.push(cutoff);
   const refreshAt=Date.parse(state?.next_refresh_at);
   if(refreshAt>now()+serverOffset)deadlines.push(refreshAt);
   if(deadlines.length)expiryTimer=setTimeout(()=>{if(!disposed){renderPlayer();void refresh();}},Math.max(1,Math.min(...deadlines)-now()-serverOffset+20));
@@ -61,6 +63,9 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
  function staffAwards(){
   const section=node('section',{class:'merkur-staff-awards merkur-history'},node('h3',{},'Distinktivet e fituara'));
   const available=(state.awards||[]).filter(item=>!isExpired(item));
+  clearTimeout(expiryTimer);
+  const expiry=Math.min(...available.map(item=>Date.parse(item.expires_at)).filter(Number.isFinite));
+  if(Number.isFinite(expiry))expiryTimer=setTimeout(()=>{if(!disposed){wrap.querySelector('.merkur-staff-awards')?.replaceWith(staffAwards());wrap.querySelector('.merkur-staff-history')?.replaceWith(staffHistory());void refresh();}},Math.max(1,expiry-now()-serverOffset+20));
   if(!available.length)section.append(node('p',{class:'merkur-muted'},'Nuk ka distinktive për përdorim.'));
   for(const item of available){
    const use=node('button',{type:'button',class:'merkur-primary merkur-redeem'},'Përdor distinktivin');
@@ -101,7 +106,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
   const version=++turboVersion;
   const start=Date.parse('2026-12-26T23:30:00+01:00'),end=start+1800000;
   const clock=()=>now()+serverOffset;
-  if(!state.server_time||clock()<start||clock()>=end+36*3600000)return;
+  if(!state.server_time||clock()<start||clock()>=end+3*3600000)return;
   const panel=node('section',{class:'merkur-turbo','aria-label':'Turbo Night',style:'background:linear-gradient(115deg,#20161f,#661523);color:white;border-radius:18px;padding:18px;margin-bottom:24px;overflow-wrap:anywhere'});
   panel.hidden=true;wrap.append(panel);
   const alive=()=>!disposed&&version===turboVersion;
@@ -113,7 +118,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
    const btn=node('button',{type:'button',class:'merkur-primary',style:'background:#ffdb82;color:#291323;font-weight:750;border:0;border-radius:12px;padding:12px 18px;min-height:46px;cursor:pointer'},label);
    btn.addEventListener('click',()=>{if(!btn.disabled&&alive()){btn.disabled=true;void fn();}});return btn;
   };
-  const rules=()=>node('details',{style:'margin-top:10px;font-size:14px'},node('summary',{style:'cursor:pointer'},'Kushtet e pjesëmarrjes'),node('div',{style:'padding-top:6px'},'Një hyrje falas për profil të verifikuar. Duhet të jesh jashtë tavolinës kur regjistrohesh dhe kur përzgjidhen fituesit. Pas mbylljes zgjidhen rastësisht deri në 3 lojtarë të ndryshëm. Secili fiton një distinktiv virtual Kavo. Rrotullimet e zakonshme nuk ndikojnë në short.'));
+  const rules=()=>node('details',{style:'margin-top:10px;font-size:14px'},node('summary',{style:'cursor:pointer'},'Kushtet e pjesëmarrjes'),node('div',{style:'padding-top:6px'},'Një hyrje falas për profil të verifikuar. Duhet të jesh jashtë tavolinës kur regjistrohesh dhe kur përzgjidhen fituesit. Pas mbylljes zgjidhen rastësisht deri në 3 lojtarë të ndryshëm. Secili fiton një distinktiv virtual Kavo që skadon më 27 dhjetor në 03:00. Rrotullimet e zakonshme nuk ndikojnë në short.'));
   let busy=false;
   async function check(join=false){
    if(!alive()||busy)return;
@@ -125,13 +130,13 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
     if(data.status==='closed'){panel.remove();return;}
     const open=Date.parse(data.server_time)<end;
     const labels={
-     ready:'3 Kavo · 23:30–00:00. Regjistrohu falas për shortin.',
-     entered:'✓ Hyrja jote u regjistrua. Rezultatin do ta shohësh këtu pas mbylljes.',
+     ready:'3 Kavo · 23:30–00:00. Regjistrohu falas. Kavo skadon në 03:00.',
+     entered:'✓ Hyrja jote u regjistrua. Rezultati shfaqet pas mbylljes. Kavo skadon në 03:00.',
      verify:'Verifiko identitetin për të marrë pjesë.',
      seated:open?(data.registered?'Hyrja është regjistruar. Nuk mund të fitosh nëse je ulur në tavolinë në momentin e shortit.':'Nuk mund të regjistrohesh kur je ulur në tavolinë.'):'Nuk more pjesë në short pasi ishe ulur në tavolinë.',
      pending:'Hyrja është regjistruar. Po pritet rezultati i shortit.',
      ineligible:'Profili nuk i plotësonte kushtet në momentin e shortit.',
-     won:'👑 Fitove një Kavo! E gjen te historiku i distinktivëve.',
+     won:'👑 Fitove një Kavo! Afati i përdorimit mbaron në 03:00 më 27 dhjetor.',
      missed:'Shorti përfundoi. Këtë herë nuk fitove Kavo.'
     };
     if(!Object.hasOwn(labels,data.status))throw Error('status');
