@@ -99,7 +99,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
  function turboNight(){
   clearInterval(turboTick);
   const version=++turboVersion;
-  const start=Date.parse('2026-12-27T00:00:00+01:00'),end=start+1800000;
+  const start=Date.parse('2026-12-26T23:30:00+01:00'),end=start+1800000;
   const clock=()=>now()+serverOffset;
   if(!state.server_time||clock()<start||clock()>=end+36*3600000)return;
   const panel=node('section',{class:'merkur-turbo','aria-label':'Turbo Night',style:'background:linear-gradient(115deg,#20161f,#661523);color:white;border-radius:18px;padding:18px;margin-bottom:24px;overflow-wrap:anywhere'});
@@ -125,7 +125,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
     if(data.status==='closed'){panel.remove();return;}
     const open=Date.parse(data.server_time)<end;
     const labels={
-     ready:'3 Kavo · 00:00–00:30. Regjistrohu falas për shortin.',
+     ready:'3 Kavo · 23:30–00:00. Regjistrohu falas për shortin.',
      entered:'✓ Hyrja jote u regjistrua. Rezultatin do ta shohësh këtu pas mbylljes.',
      verify:'Verifiko identitetin për të marrë pjesë.',
      seated:open?(data.registered?'Hyrja është regjistruar. Nuk mund të fitosh nëse je ulur në tavolinë në momentin e shortit.':'Nuk mund të regjistrohesh kur je ulur në tavolinë.'):'Nuk more pjesë në short pasi ishe ulur në tavolinë.',
@@ -273,7 +273,7 @@ if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pa
  }
  function labelMenu(button){
   if(staff)return;
-  const active=Date.now()>=Date.parse('2026-12-27T00:00:00+01:00')&&Date.now()<Date.parse('2026-12-27T00:30:00+01:00');
+  const active=Date.now()>=Date.parse('2026-12-26T23:30:00+01:00')&&Date.now()<Date.parse('2026-12-27T00:00:00+01:00');
   const label=active?'Turbo Night':'Rrotullo Merkurin';
   if(button.lastElementChild?.textContent!==label){
    button.firstElementChild.textContent=active?'⚡':'✦';button.lastElementChild.textContent=label;button.setAttribute('aria-label',label);
