@@ -1,4 +1,4 @@
-import {turboPanel} from './turbo.js?v=1';
+import {turboPanel} from './turbo.js?v=2';
 import {createRulesPanel} from './rules.js?v=11';
 // Rrotullo Merkurin: hourly spins and promotional progress, with server-authoritative draws.
 export const SYMBOLS={star:'⭐',crown:'👑',heart:'💛',sparkles:'✨',sun:'☀️',moon:'🌙',diamond:'💎',clap:'👏'};
