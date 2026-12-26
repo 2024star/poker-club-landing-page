@@ -1,3 +1,4 @@
+import {turboPanel} from './turbo.js?v=1';
 import {createRulesPanel} from './rules.js?v=11';
 // Rrotullo Merkurin: hourly spins and promotional progress, with server-authoritative draws.
 export const SYMBOLS={star:'⭐',crown:'👑',heart:'💛',sparkles:'✨',sun:'☀️',moon:'🌙',diamond:'💎',clap:'👏'};
@@ -5,7 +6,7 @@ export const COLORS=['#285979','#36846f','#a97c22','#725891','#ae6559','#3c7b8c'
 const NONWINNING_COLOR='#a97c22',OTHER_COLORS=COLORS.filter(color=>color!==NONWINNING_COLOR);
 const isEmptySector=sector=>sector.is_empty===true||['none','none_again','none_tomorrow'].includes(sector.id);
 const sectorTitle=sector=>isEmptySector(sector)?'Herën tjetër':sector.title;
-const sectorColor=(sector,index)=>isEmptySector(sector)?NONWINNING_COLOR:OTHER_COLORS[index%OTHER_COLORS.length];
+const sectorColor=(sector,index)=>sector.tone||(isEmptySector(sector)?NONWINNING_COLOR:OTHER_COLORS[index%OTHER_COLORS.length]);
 // Spread the three empty sectors around the circle, retaining stable outcome IDs.
 export function wheelSectors(badges){
  const empty=badges.filter(isEmptySector),other=badges.filter(sector=>!isEmptySector(sector));
@@ -57,7 +58,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
   const cutoff=Date.parse('2026-12-27T03:00:00+01:00');
   if(now()+serverOffset>=Date.parse('2026-12-26T23:30:00+01:00')&&now()+serverOffset<cutoff)deadlines.push(cutoff);
   const refreshAt=Date.parse(state?.next_refresh_at);
-  if(refreshAt>now()+serverOffset)deadlines.push(refreshAt);
+  if(refreshAt>now()+serverOffset&&refreshAt-now()-serverOffset<2147483000)deadlines.push(refreshAt);
   if(deadlines.length)expiryTimer=setTimeout(()=>{if(!disposed){renderPlayer();void refresh();}},Math.max(1,Math.min(...deadlines)-now()-serverOffset+20));
  }
  function staffAwards(){
@@ -163,8 +164,85 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
   }
   void check();
  }
+ let liveTick=null, turboRequest=null, turboEvent=null;
+ function liveWheel(data){
+  const t=data.turbo;
+  if(turboEvent!==t.id){turboEvent=t.id;turboRequest=null;notice.textContent='';}
+  if(t.last?.request_id===turboRequest)turboRequest=null;
+  const segments=[];
+  for(let i=0;i<Math.max(3,t.badges.length);i++){
+   const badge=t.badges[i%t.badges.length];
+   segments.push({...badge,tone:i%2?'#a01631':'#cf2340'},{id:'miss',title:'Herën tjetër',symbol:'sparkles',tone:'#211624'});
+  }
+  const target=result=>{
+   const options=segments.map((v,i)=>v.id===(result.won?result.id:'miss')?i:-1).filter(i=>i>=0);
+   return options[parseInt(result.request_id.slice(-4),16)%options.length];
+  };
+  const shell=node('section',{class:'mt-live','aria-label':'Turbo Night'});
+  const counter=node('strong',{class:'mt-counter'});
+  const header=node('div',{class:'mt-bar'},node('h2',{},'⚡ Turbo Night'),counter);
+  const svg=drawWheel(segments,doc);
+  let angle=t.last?wheelRotation(target(t.last),segments.length)%360:0;
+  svg.style.transform='rotate('+angle+'deg)';
+  const button=node('button',{type:'button',class:'merkur-spin','aria-label':'Rrotullo Turbo Night'},node('span',{},'⚡'),node('strong',{},'TURBO'));
+  const box=node('div',{class:'merkur-wheel-box'},node('span',{class:'merkur-pointer','aria-hidden':'true'}),svg,button);
+  const result=node('div',{class:'mt-result',role:'status'});
+  const status=node('p',{class:'mt-msg'});
+  const labels={verify:'Verifiko identitetin për të marrë pjesë.',seated:'Nuk mund të marrësh pjesë kur je ulur në tavolinë.',won:'Një çmim për lojtar në këtë event.',closed:'Rrotullimet Turbo janë mbyllur.',limit:'I kreve rrotullimet për këtë event.'};
+  if(t.last?.won)result.append(node('strong',{},'Fitove '+t.last.title+'!'),node('div',{},t.last.redeemed_at?'Çmimi u përdor.':'Përdore deri më '+formatExpiry(t.expires_at)));
+  else if(t.last)result.append(node('strong',{},'Këtë herë nuk fitove.'));
+  const info=node('div',{class:'mt-info'},result,status);
+  if(t.reason==='verify'){
+   const verify=node('button',{type:'button',class:'mt-main'},'Verifiko identitetin');verify.addEventListener('click',onVerify);info.append(verify);
+  }
+  if(t.reason==='seated'){
+   const again=node('button',{type:'button',class:'mt-minor'},'Rikontrollo statusin');again.addEventListener('click',()=>void refresh());info.append(again);
+  }
+  info.append(node('div',{class:'mt-prizes'},t.badges.map(b=>node('span',{},(SYMBOLS[b.symbol]||'✨')+' '+b.title))),
+   node('p',{class:'mt-note'},'Një rrotullim falas çdo '+t.gap+' min. Çmimet skadojnë më '+formatExpiry(t.expires_at)+'.'),
+   node('details',{},node('summary',{},'Kushtet e Turbo Night'),node('p',{},'Vetëm për lojtarët e verifikuar që nuk janë ulur në tavolinë. Çmimet hapen në momente të rastësishme. Fiton rrotullimi i parë i vlefshëm pas hapjes së secilit çmim. Lejohet një fitore për lojtar. Rrotullimet Turbo nuk prekin progresin normal. Distinktivet janë virtuale dhe pa vlerë monetare.')));
+  shell.append(header,node('div',{class:'merkur-play-layout'},box,info));
+  wrap.append(shell,personalHistory(data.history||[]));
+  const remaining=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+  let retry=0;
+  function tick(){
+   const stamp=now()+serverOffset;
+   const left=Date.parse(t.ends_at)-stamp,wait=Date.parse(t.ready_at)-stamp;
+   counter.textContent=remaining(left);
+   if(spinning||timer||disposed)return;
+   button.disabled=!!t.reason||left<=0||wait>0;
+   status.textContent=left<=0?'Turbo Night përfundoi.':t.reason==='wait'?'Rrotullimi tjetër pas '+remaining(wait):labels[t.reason]||'Shtyp TURBO për të rrotulluar.';
+   if((left<=0||(t.reason==='wait'&&wait<=0))&&stamp>=retry){retry=stamp+2000;void refresh();}
+  }
+  button.addEventListener('click',async()=>{
+   if(button.disabled||disposed||spinning||timer||t.reason||now()+serverOffset>=Date.parse(t.ends_at))return;
+   spinning=true;epoch++;button.disabled=true;notice.textContent='';notice.classList.remove('merkur-error');
+   status.textContent='Duke rrotulluar…';
+   try{
+    turboRequest=turboRequest||crypto.randomUUID();
+    const response=await api('player','turbo:'+t.id,{request_id:turboRequest});
+    if(disposed)return;
+    const outcome=response.turbo?.last;
+    if(!outcome||outcome.request_id!==turboRequest)throw Error('Po rifreskohet rezultati.');
+    state=response;syncClock();turboRequest=null;
+    const ms=reducedMotion()?0:Math.max(0,Math.min(2400,Date.parse(t.ends_at)-now()-serverOffset-60));
+    void svg.getBoundingClientRect();svg.style.transition=ms?'transform '+ms+'ms cubic-bezier(.12,.72,.12,1)':'none';
+    svg.style.transform='rotate('+wheelRotation(target(outcome),segments.length,angle)+'deg)';
+    spinning=false;timer=setTimeout(()=>{timer=null;if(!disposed)renderPlayer();},ms+25);
+   }catch(err){
+    spinning=false;if(disposed)return;fail(err);await refresh();
+    if(!disposed&&state?.turbo?.last?.request_id&&state.turbo.last.request_id!==t.last?.request_id)notice.textContent='';
+    if(!disposed&&state===data)tick();
+   }
+  });
+  liveTick=setInterval(tick,250);tick();
+ }
  function renderPlayer(){
-  frame();turboNight();const data=state,badges=wheelSectors(data.badges||[]);
+  clearInterval(liveTick);clearInterval(turboTick);clearTimeout(expiryTimer);
+  frame();
+  if(state.turbo){turboVersion++;liveWheel(state);return;}
+  if(turboEvent){turboEvent=null;turboRequest=null;notice.textContent='';rotation=0;}
+  turboNight();const data=state,badges=wheelSectors(data.badges||[]);
   const goals=data.period?(data.progress||[]).filter(item=>item.required>1):[];
   const heading=node('div',{class:'merkur-intro'},node('span',{class:'merkur-eyebrow'},'1 RROTULLIM FALAS ÇDO ORË'),node('h2',{},goals.length?'Si fitohen çmimet?':'Rrotullo Merkurin'));
   if(goals.length){
@@ -229,6 +307,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
  }
  function renderStaff(){
   frame();const data=state;wrap.append(staffAwards());
+  if(state.rules?.turbo)wrap.append(turboPanel({node,api,badges:data.badges,data:state.rules.turbo,formatExpiry,now:()=>now()+serverOffset,onChange:value=>{state.rules.turbo=value;}}));
   wrap.append(createRulesPanel({document:doc,data:state.rules,badges:data.badges,api,onChange:next=>{state.rules=next;}}));
   wrap.append(node('div',{class:'merkur-intro'},node('span',{class:'merkur-eyebrow'},'MENAXHIMI NGA STAFI'),node('h2',{},'Distinktivet e Merkurit'),node('p',{},'Vendos emrat dhe simbolet virtuale që administratori mund të përdorë në periudhat e fitimit. Deri në 8 aktive.')));
   const stat=node('div',{class:'merkur-staff-stat'},node('strong',{},String(data.today_count)),node('span',{},'rrotullime sot'));
@@ -252,7 +331,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
   wrap.append(staffHistory());
  }
  wrap.append(notice);void load();
- return {element:wrap,reload:load,refresh,dispose(){disposed=true;clearInterval(turboTick);clearTimeout(timer);clearTimeout(expiryTimer);},get state(){return state;}};
+ return {element:wrap,reload:load,refresh,dispose(){disposed=true;clearInterval(liveTick);clearInterval(turboTick);clearTimeout(timer);clearTimeout(expiryTimer);},get state(){return state;}};
 }
 
 if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pathname.startsWith(path))){
@@ -276,9 +355,22 @@ if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pa
   header.append(brand,exit);dialog.append(header);view=createMerkurView({staff,api,onVerify:()=>{const profile=[...document.querySelectorAll('.bottom-nav button,.sidebar nav button')].find(button=>button.textContent.trim()==='Profili');if(profile){close();profile.click();}}});dialog.append(view.element);document.body.append(dialog);
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.showModal();
  }
+ let windowSlot=null,slotOffset=0,slotPending=false,slotTimer=null;
+ async function syncSlot(){
+  if(staff||!session()||slotPending||document.visibilityState==='hidden')return;
+  slotPending=true;
+  try{
+   const data=await api('player','turbo_window');windowSlot=data.window;slotOffset=Date.parse(data.server_time)-Date.now();
+   clearTimeout(slotTimer);
+   const now=Date.now()+slotOffset;
+   const next=windowSlot&&[Date.parse(windowSlot.starts_at),Date.parse(windowSlot.ends_at)].find(t=>t>now);
+   if(next&&next-now<=2147483000)slotTimer=setTimeout(()=>{ensureMenus();void syncSlot();if(dialog?.open)void view?.refresh();},next-now+25);
+   ensureMenus();
+  }catch{}finally{slotPending=false;}
+ }
  function labelMenu(button){
   if(staff)return;
-  const active=Date.now()>=Date.parse('2026-12-26T23:30:00+01:00')&&Date.now()<Date.parse('2026-12-27T00:00:00+01:00');
+  const stamp=Date.now()+slotOffset;const active=windowSlot&&stamp>=Date.parse(windowSlot.starts_at)&&stamp<Date.parse(windowSlot.ends_at);
   const label=active?'Turbo Night':'Rrotullo Merkurin';
   if(button.lastElementChild?.textContent!==label){
    button.firstElementChild.textContent=active?'⚡':'✦';button.lastElementChild.textContent=label;button.setAttribute('aria-label',label);
@@ -288,7 +380,7 @@ if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pa
   if(checking)return;checking=true;
   try{
    const s=session(),id=s?.user.id||'';
-   if(owner&&owner!==id)close();owner=id;
+   if(owner&&owner!==id)close();const changed=owner!==id;owner=id;if(changed&&id)void syncSlot();
    if(!id){document.querySelectorAll('[data-merkur-menu]').forEach(e=>e.remove());return;}
    for(const nav of document.querySelectorAll('.sidebar nav,.bottom-nav')){
     const existing=nav.querySelector('[data-merkur-menu]');
@@ -300,7 +392,7 @@ if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pa
  }
  let queued=false;const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;ensureMenus();});};
  new MutationObserver(schedule).observe(document.getElementById('root'),{subtree:true,childList:true});
- window.addEventListener('focus',()=>{ensureMenus();if(dialog?.open)void view?.refresh();});window.addEventListener('storage',ensureMenus);window.addEventListener('pagehide',close);
- document.addEventListener('visibilitychange',()=>{ensureMenus();if(document.visibilityState==='visible'&&dialog?.open)void view?.refresh();});
- setInterval(()=>{ensureMenus();if(dialog?.open&&document.visibilityState!=='hidden')void view?.refresh();},30000);ensureMenus();
+ window.addEventListener('focus',()=>{ensureMenus();void syncSlot();if(dialog?.open)void view?.refresh();});window.addEventListener('storage',ensureMenus);window.addEventListener('pagehide',close);
+ document.addEventListener('visibilitychange',()=>{ensureMenus();void syncSlot();if(document.visibilityState==='visible'&&dialog?.open)void view?.refresh();});
+ setInterval(()=>{ensureMenus();void syncSlot();if(dialog?.open&&document.visibilityState!=='hidden')void view?.refresh();},30000);ensureMenus();
 }

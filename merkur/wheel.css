@@ -48,3 +48,36 @@
 .merkur-hit-rules span{font-size:15px;color:#203d50}
 .merkur-hit-rules b{white-space:nowrap;color:#145238}
 .merkur-intro .merkur-hit-rules+p{font-size:14px}
+
+
+/* Turbo Night */
+.merkur-dialog .mt-live,.merkur-dialog .mt-admin{color:#fff7e7;background:radial-gradient(ellipse at 12% 54%,#73162c 0,transparent 58%),linear-gradient(130deg,#2c1422,#120e19 78%);border:1px solid #863448;border-radius:20px;padding:clamp(14px,3vw,26px);margin:0 0 20px;overflow-wrap:anywhere;color-scheme:dark}
+.mt-bar,.mt-actions,.mt-prizes{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.merkur-dialog .mt-bar h2{color:#ffda82;letter-spacing:-.035em;font-weight:850;font-size:clamp(20px,4vw,30px);margin:0;line-height:1.15}
+.mt-counter{color:#ffe6ac;font:800 clamp(20px,5vw,32px)/1.2 ui-monospace,monospace;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.mt-live .merkur-wheel-box{filter:drop-shadow(0 0 14px #ff345960)}
+.mt-live .merkur-spin{background:radial-gradient(circle at 45% 20%,#e83d4a,#8a081f);border-color:#f4cc7d;color:white;box-shadow:0 0 0 5px #290e1d,0 6px 12px #06051088}
+.mt-live .merkur-spin:not(:disabled){animation:mtGlow 1.8s ease-in-out infinite alternate}
+@keyframes mtGlow{to{box-shadow:0 0 0 4px #290e1d,0 0 25px 6px #ffb849ad}}
+@media(prefers-reduced-motion:reduce){.mt-live .merkur-spin:not(:disabled){animation:none}}
+.mt-live .merkur-spin:disabled{color:#ffefcb;background:#382432}
+.mt-info,.mt-config,.mt-events,.mt-events article,.mt-config label{display:grid;gap:12px;min-width:0}
+.mt-info .mt-msg,.mt-result strong{color:#ffe4a2;font-size:18px;font-weight:750;margin:0}
+.mt-result:empty,.mt-note:empty,.mt-actions:empty{display:none}
+.mt-info details,.mt-events article,.mt-setup{border-top:1px solid #ffffff33;padding-top:12px}
+.mt-live summary,.mt-admin summary{cursor:pointer;font-weight:700;color:#ffdb8c}
+.mt-info details,.mt-note,.mt-events small{font-size:14px;color:#e5d6df;line-height:1.45}
+.mt-note{margin:4px 0}
+.mt-prizes,.mt-actions{justify-content:flex-start}
+.mt-prizes span{border:1px solid #f5c57770;border-radius:10px;background:#fff1;padding:5px 10px;color:#ffe5a6;font-weight:700}
+.mt-admin .mt-bar{margin-bottom:14px}
+.mt-setup,.mt-events,.mt-config{margin-top:14px}
+.mt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px}
+.mt-config label{font-size:14px;gap:4px;font-weight:600;color:#f8ece3}
+.merkur-dialog .mt-config input{box-sizing:border-box;min-width:0;width:100%;max-width:100%;font:inherit;font-size:16px;min-height:42px;border:1px solid #8b6475;background:#201522;color:white;border-radius:9px;padding:8px}
+.merkur-dialog .mt-main,.merkur-dialog .mt-minor{padding:9px 14px;font-weight:700;border-radius:10px;background:#ffd27b;border:1px solid #ffdb9f;color:#3a1121;cursor:pointer}
+.merkur-dialog .mt-minor{background:transparent;border-color:#aa7484;color:#ffe5be}
+.mt-events{max-height:340px;overflow:auto}
+.mt-events article{gap:5px;font-size:14px}
+.mt-events .mt-actions{margin-top:6px}
+@media(max-width:560px){.mt-live .merkur-spin{width:74px;height:74px;border-width:4px}.mt-live .merkur-spin>span{font-size:21px}.mt-live .merkur-spin>strong{font-size:11px}.mt-live .merkur-play-layout{grid-template-columns:minmax(0,1fr);margin-top:16px;gap:14px}.mt-info{text-align:center}.mt-prizes{justify-content:center}.mt-admin .mt-bar h2{font-size:19px}}
