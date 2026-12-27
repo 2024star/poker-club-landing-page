@@ -118,14 +118,19 @@ function open(){
   const rounds=data.rounds;
   const r=rounds.find(z=>z.id===selected)||rounds.find(z=>z.status==='open')||rounds.find(active)||rounds[0];
   const hero=el('div','gr-hero',bold('3 rezultate të sakta · 1 kavo'),el('p','',staff?'Pas përfundimit të tri ndeshjeve, konfirmo rezultatet. Aplikacioni zgjedh automatikisht të gjithë fituesit me 3/3.':'Çdo parashikim mbyllet në orën e fillimit të ndeshjes. Orari sipas Tiranës.'));
-  if(!staff)hero.prepend(line(hero.firstElementChild,small('21+')));
+  if(!staff){
+   hero.prepend(line(hero.firstElementChild,small('21+')));
+   hero.append(small('Sapo i ruan, lojtarët e verifikuar mund t’i shohin parashikimet me pseudonimin tënd.'));
+  }
   body.append(hero);
-  if(staff&&data.admin)body.append(button('Historiku',async()=>{
+  const adminView=staff&&data.admin;
+  body.append(button(adminView?'Historiku':'Parashikimet e të gjithëve',async()=>{
    try{
-    const {showHistory}=await import('/stafi/promo-history.js?v=1');
-    if(current===ctx)showHistory('scores',r?.id,dialog,owner,session);
-   }catch{tell('Historiku nuk u ngarkua. Provo përsëri.');}
-  },'ph-link'));
+    const {showHistory}=await import('/stafi/promo-history.js?v=2');
+    const roundId=adminView||['open','paused','final'].includes(r?.status)?r?.id:null;
+    if(current===ctx)showHistory(adminView?'scores':'predictions',roundId,dialog,owner,session);
+   }catch{tell('Lista nuk u ngarkua. Provo përsëri.');}
+  },adminView?'ph-link':'gr-button gr-predictions'));
   if(data.admin)body.append(button('+ Raund i ri',()=>draft(null),'gr-primary'));
   if(!rounds.some(active))body.append(box(bold('Nuk ka raund aktiv.'),small(staff?'Vetëm administratori mund të aktivizojë një draft.':'Raundi i ardhshëm do të shfaqet këtu kur ta hapë stafi.')));
   if(!r)return;

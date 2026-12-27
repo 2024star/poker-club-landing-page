@@ -1,4 +1,4 @@
-// Administrator-only view. Do not cache reports or pass player details in the URL.
+// Shared presentation. Player predictions use a separate, restricted read endpoint.
 const el=(tag,cls,...items)=>{
  const node=document.createElement(tag);
  if(cls)node.className=cls;
@@ -20,13 +20,15 @@ function optionList(label){
 }
 let dispose;
 export function showHistory(kind,id,host,owner,session){
- if(!location.pathname.startsWith('/stafi/')||!host.open||!owner||owner!==session()?.user.id)return;
+ const shared=kind==='predictions';
+ if((!shared&&!location.pathname.startsWith('/stafi/'))||!host.open||!owner||owner!==session()?.user.id)return;
  dispose?.();
  const friends=kind==='friends',title=friends?'Merkuri Friends':'Gjej rezultatin';
- const dialog=el('dialog','ph-dialog');dialog.setAttribute('aria-label','Historiku · '+title);
+ const heading=shared?'Parashikimet':'Historiku';
+ const dialog=el('dialog','ph-dialog');dialog.setAttribute('aria-label',heading+' · '+title);
  const body=el('div','ph-body'),refresh=button('Rifresko',()=>load());
  const back=button('‹',close);back.setAttribute('aria-label','Kthehu te '+title);
- const header=el('header','ph-head',back,el('div','',bold('Historiku'),text(title)),refresh);
+ const header=el('header','ph-head',back,el('div','',bold(heading),text(title)),refresh);
  dialog.append(header,body);document.body.append(dialog);dialog.showModal();
  let report=null,filter='all',search='',controller=null,closed=false;
  function valid(){
@@ -102,14 +104,14 @@ export function showHistory(kind,id,host,owner,session){
     }else{
      const n=Object.keys(i.picks).length;
      const hits=report.matches.filter((m,k)=>m.score&&score(i.picks[k+1]?.score)===score(m.score)).length;
-     card.append(row(bold(i.name),chip(done?hits+'/3 të sakta':n+'/3 të ruajtura',!!i.won)));
+     card.append(row(bold(i.name+(shared&&i.mine?' · Ti':'')),chip(done?hits+'/3 të sakta':n+'/3 të ruajtura',!!i.won)));
      const grid=el('div','ph-picks');
      for(let k=1;k<=3;k++){
       const p=i.picks[k],hit=done&&p&&score(p.score)===score(report.matches[k-1].score);
       grid.append(el('div',hit?'ph-hit':'',text('Ndeshja '+k),bold(score(p?.score)+(hit?' ✓':'')),text(p?date(p.time):'Pa zgjedhur')));
      }
      card.append(grid);
-     if(i.won)card.append(row(chip('1 kavo',true),text(i.used?'Përdorur '+date(i.used)+(i.by?' · '+i.by:''):'Pa përdorur')));
+     if(i.won)card.append(shared?row(chip('Fitues · 1 kavo',true)):row(chip('1 kavo',true),text(i.used?'Përdorur '+date(i.used)+(i.by?' · '+i.by:''):'Pa përdorur')));
     }
     results.append(card);
    }
@@ -124,20 +126,22 @@ export function showHistory(kind,id,host,owner,session){
   if(!valid())return;
   const s=session(),cfg=window.APC_CONFIG;refresh.disabled=true;
   controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
-  body.replaceChildren(text('Duke ngarkuar historikun…'));
+  const endpoint=shared?'apc_gr_predictions':'apc_promo_history';
+  const params=shared?{p_id:id??null}:{p_kind:kind,p_id:id??null};
+  body.replaceChildren(text(shared?'Po ngarkohen parashikimet…':'Duke ngarkuar historikun…'));
   try{
-   const response=await fetch(cfg.supabaseUrl+'/rest/v1/rpc/apc_promo_history',{
+   const response=await fetch(cfg.supabaseUrl+'/rest/v1/rpc/'+endpoint,{
     method:'POST',cache:'no-store',signal:controller.signal,
     headers:{apikey:cfg.supabasePublicKey,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},
-    body:JSON.stringify({p_kind:kind,p_id:id??null})});
+    body:JSON.stringify(params)});
    const data=await response.json();
    if(!valid())return;
    if(!response.ok||data?.kind!==kind){
-    report=null;body.replaceChildren(text(response.status===403?'Vetëm administratori ka akses.':'Historiku nuk u ngarkua. Provo përsëri.'));return;
+    report=null;body.replaceChildren(text(response.status===403?(shared?'Kërkohet profil i verifikuar.':'Vetëm administratori ka akses.'):'Lista nuk u ngarkua. Provo përsëri.'));return;
    }
    report=data;id=data.id;render();
   }catch{
-   if(valid())body.replaceChildren(text('Nuk u ngarkua historiku. Kliko Rifresko.'));
+   if(valid())body.replaceChildren(text('Lista nuk u ngarkua. Kliko Rifresko.'));
   }finally{clearTimeout(timeout);refresh.disabled=false}
  }
  load();
