@@ -1,0 +1,38 @@
+.mp-icon.mp-scores{background:#125746;font-size:25px}
+.gr-dialog{width:min(550px,calc(100vw - 18px));max-height:calc(100dvh - 32px);margin:auto;border:0;border-radius:20px;background:#f1f5f6;color:#152f43;font:15px/1.45 system-ui,sans-serif;box-shadow:0 24px 90px #021d3466;padding:0;overflow:auto;overscroll-behavior:contain}
+.gr-dialog::backdrop{background:#081c36b0;backdrop-filter:blur(4px)}
+.gr-dialog *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.gr-dialog :is(h2,p){color:inherit;margin:0;text-align:left}
+.gr-dialog button,.gr-dialog input,.gr-dialog select{border:1px solid #bbced6;border-radius:10px;min-height:42px;padding:9px 12px;background:white;font:inherit;color:inherit}
+.gr-dialog button{cursor:pointer;font-weight:700}
+.gr-dialog button:disabled{cursor:default;opacity:.55}
+.gr-dialog :focus-visible{outline:3px solid #daab55;outline-offset:2px}
+.gr-dialog .gr-head,.gr-line{display:flex;align-items:center;gap:9px;justify-content:space-between}
+.gr-dialog .gr-head{background:#102c43;color:white;padding:12px;position:sticky;top:0;z-index:2}
+.gr-dialog .gr-head h2{font-weight:700;font-size:18px;flex:1}
+.gr-dialog .gr-head button{display:grid;place-items:center;height:40px;min-height:40px;min-width:40px;padding:0;color:white;border-radius:50%;background:transparent;border-color:#738ea4;font:25px/1 system-ui}
+.gr-notice:not(:empty){padding:10px 16px;background:#fff1cb;color:#67461b;font-size:14px}
+.gr-body,.gr-card,.gr-hero,.gr-form{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.gr-body{padding:16px}
+.gr-body small{font:13px/1.5 system-ui;color:#506776;display:block}
+.gr-hero{gap:5px;color:white;background:linear-gradient(118deg,#10314a,#146052);padding:18px;border-radius:16px}
+.gr-hero strong{font-size:19px;color:#ffdc8a}
+.gr-hero small{font-size:12px;color:#e1eeef}
+.gr-card{border:1px solid #d6e3e7;padding:14px;background:white;border-radius:15px;gap:10px}
+.gr-line{flex-wrap:wrap}.gr-line>button{flex:1}
+.gr-pill{font-size:12px;padding:4px 9px;background:#e6f3ef;color:#125844;font-weight:700;border-radius:16px}
+.gr-dialog .gr-primary{background:#105643;color:#fff;border-color:#105643;padding:12px}
+.gr-dialog .gr-cancel{color:#933a3a;font-size:14px}
+.gr-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;text-align:center}
+.gr-team{display:grid;justify-items:center;gap:5px;font-size:14px}
+.gr-badge{display:grid;place-items:center;color:white;background:#154b6e;clip-path:polygon(50% 0,100% 14%,94% 72%,50% 100%,6% 72%,0 14%);width:36px;height:39px;font-weight:800;font-size:12px}
+.gr-away{background:#994357}
+.gr-score{font-weight:800;font-size:21px;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.gr-dialog .gr-score input{width:49px;min-height:50px;padding:4px;text-align:center;background:#f2f7f8;font-size:20px}
+.gr-score input:disabled{opacity:1;border-color:transparent;color:#18384b;-webkit-text-fill-color:#18384b}
+.gr-score.gr-wait{font-size:0}.gr-wait input{display:none}.gr-wait:before{content:"VS";font-size:13px;color:#577084}
+.gr-cols{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.gr-form label{display:block;font-size:13px;font-weight:650}
+.gr-dialog .gr-form input,.gr-dialog select{display:block;width:100%;font-weight:500;font-size:16px;margin-top:4px}
+.gr-dialog select{font-size:14px;margin:0}
+@media(max-width:400px){.gr-body{padding:10px;gap:10px}.gr-card{padding:12px}.gr-dialog .gr-head{gap:7px;padding:10px}.gr-dialog .gr-head h2{font-size:16px}.gr-dialog .gr-score input{width:41px;min-height:45px}.gr-team{font-size:13px}.gr-score{gap:4px}.gr-hero{padding:14px}.gr-hero strong{font-size:17px}.gr-line{gap:6px}.gr-dialog .gr-form input{padding:8px}}
