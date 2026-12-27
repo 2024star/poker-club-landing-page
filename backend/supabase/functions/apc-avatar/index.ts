@@ -1,5 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.120.0';
 import {validMember,diditDocumentMedia,boundedDocument} from './media.ts';
+import {avatarThumbnail} from './thumbnail.ts';
 const origins=new Set(['https://albpoker.club','https://www.albpoker.club']);
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get('Origin')||'';
@@ -15,6 +16,7 @@ Deno.serve(async(req:Request)=>{
  const db=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
  try{
   const body=await req.json();if(!validMember(body.member_id))return json(400,'Lojtar i pavlefshëm.');
+  const variant=body.variant??'original';if(variant!=='original'&&variant!=='thumbnail')return json(400,'Format i pavlefshëm.');
   const actor=identity.user.id;
   const {data:context,error:denied}=await db.rpc('apc_staff_avatar_context',{p_actor:actor,p_member:body.member_id});
   if(denied)return json(403,'Vetëm stafi ka akses te fotografia.');
@@ -29,7 +31,9 @@ Deno.serve(async(req:Request)=>{
   if(!['image/jpeg','image/png','image/webp'].includes(image.mime))return json(404,'Selfieja nuk është e disponueshme.');
   const [staff,member]=await Promise.all([db.from('apc_staff').select('role').eq('user_id',actor).maybeSingle(),db.from('apc_members').select('verified,archived_at').eq('id',body.member_id).maybeSingle()]);
   if(!['floor','admin'].includes(staff.data?.role||'')||!member.data?.verified||member.data.archived_at)return json(403,'Fotografia nuk është e disponueshme.');
-  h.set('Content-Type',image.mime);h.set('Content-Disposition','inline');h.set('Content-Security-Policy',"sandbox; default-src 'none'");
-  return new Response(image.bytes,{headers:h});
+  const bytes=variant==='thumbnail'?avatarThumbnail(image.bytes,image.mime):image.bytes;
+  if(!bytes)return json(422,'Miniatura nuk është e disponueshme.');
+  h.set('Content-Type',variant==='thumbnail'?'image/jpeg':image.mime);h.set('Content-Disposition','inline');h.set('Content-Security-Policy',"sandbox; default-src 'none'");
+  return new Response(bytes,{headers:h});
  }catch{return json(400,'Fotografia nuk është e disponueshme.');}
 });

@@ -1,0 +1,9 @@
+{
+  "name": "apc-avatar-edge",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "jpeg-js": "0.4.4"
+  }
+}
