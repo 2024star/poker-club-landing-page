@@ -49,7 +49,9 @@ function openPanel(){
  let data=null,delta=0,loading=false,tab=staff?'awards':'invites',search='',draft='',consent=false;
  const now=()=>Date.now()+delta;
  const available=a=>!a.used && Date.parse(a.expires)>now();
+ let updateSlots;
  function tick(){
+  updateSlots?.();
   for(const n of body.querySelectorAll('[data-until]')){
    const seconds=Math.max(0,Math.ceil((Date.parse(n.dataset.until)-now())/1000));
    if(!seconds){
@@ -63,12 +65,12 @@ function openPanel(){
  }
  function inviteForm(){
   const input=el('input','mf-input');input.type='tel';input.required=true;input.maxLength=24;
-  input.placeholder='+355 69 123 4567';input.autocomplete='off';input.value=draft;
+  input.placeholder='69 123 4567';input.autocomplete='off';input.value=draft;
   input.addEventListener('input',()=>{draft=input.value});
   const check=el('input');check.type='checkbox';check.required=true;check.checked=consent;
   check.addEventListener('change',()=>{consent=check.checked});
   const submit=el('button','mf-btn','Shto ftesën');submit.type='submit';
-  const form=el('form','mf-form',el('label','mf-label','Numri i telefonit',input),
+  const form=el('form','mf-form',el('label','mf-label','9 shifrat e fundit të telefonit',input),
     el('label','mf-check',check,'Kam pëlqimin e shokut për këtë ftesë dhe konfirmoj se është 21+.'),submit,
     tiny('Njoftoje vetë shokun. Aplikacioni nuk dërgon mesazh. Kontrollo numrin para ruajtjes, sepse çdo ftesë zë një vend.'));
   form.addEventListener('submit',e=>{
@@ -80,6 +82,7 @@ function openPanel(){
  }
  function render(){
   const pos=dialog.scrollTop;
+  updateSlots=null;
   body.replaceChildren();
   if(!data.eligible){
    body.append(el('p','mf-box','Merkuri Friends është për lojtarët 21+ me identitet dhe telefon të verifikuar. Kontrollo profilin ose kontakto stafin.'));return;
@@ -92,7 +95,8 @@ function openPanel(){
   const banner=el('section','mf-hero',el('div','mf-line',el('b','',data.active?'Promocioni aktiv':'Ftesat janë të mbyllura'),
     el('span','mf-chip','21+')),el('div','mf-grid'));
   const stat=(value,label)=>el('div','',el('b','',String(value)),tiny(label));
-  banner.lastChild.append(stat(staff?batch.length:batch.length+' / 3','Ftesa'),stat(good,'Realizuar'),stat(earned.length,'Distinktivë'));
+  const slots=stat(batch.length,staff?'Ftesa gjithsej':'Vende të zëna');
+  banner.lastChild.append(slots,stat(good,'Realizuar'),stat(earned.length,'Distinktivë'));
   if(data.opened)banner.append(tiny('Fillimi '+date(data.opened)+(data.closed?' · Mbyllja '+date(data.closed):'')+' · Tiranë'));
   body.append(banner);
   if(staff&&data.admin)body.append(button('Historiku',async()=>{
@@ -111,7 +115,8 @@ function openPanel(){
    body.append(change,tiny(active?'Mbyllja ruan afatet ekzistuese.':'Hapja e një promocioni të ri jep 3 ftesa për lojtar. Historiku ruhet.'));
   }
   const rules=el('section','mf-rules',el('b','','1 shok → 1 distinktiv · 2 → 2 · 3 → 4'),
-   el('p','','Çdo shok i ri duhet të regjistrohet, të verifikohet dhe të ulet në tavolinë brenda 72 orëve nga ftesa.'),
+   el('p','','Fto vetëm shokë që nuk janë regjistruar më parë. Secili ka 72 orë për t’u regjistruar, për t’u verifikuar dhe për t’u ulur në tavolinë.'),
+   el('p','','Nëse afati kalon pa u plotësuar të gjitha kushtet, vendi lirohet automatikisht për një shok tjetër.'),
    el('p','','Çdo distinktiv vlen 50 kavo dhe skadon 7 ditë nga marrja. Përdorimin e konfirmon stafi në sallë.'));
   body.append(rules);
   const tabs=el('div','mf-tabs');
@@ -119,7 +124,19 @@ function openPanel(){
    const b=button(title,()=>{tab=id;render()},'mf-tab');b.setAttribute('aria-pressed',String(tab===id));tabs.append(b);
   }
   body.append(tabs);
-  if(!staff&&tab==='invites'&&data.active&&batch.length<3)body.append(inviteForm());
+  if(!staff){
+   const form=tab==='invites'&&data.active?inviteForm():null;
+   if(form)body.append(form);
+   let previous=-1;
+   updateSlots=()=>{
+    const time=now();
+    const used=batch.filter(i=>i.qualified||Date.parse(i.deadline)>time).length;
+    if(used===previous)return;
+    previous=used;
+    slots.firstChild.textContent=used+' / 3';
+    if(form)form.style.display=used<3?'':'none';
+   };
+  }
   const list=el('section','mf-list');
   const matches=i=>!search||[i.owner,i.guest,i.suffix].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
   function rows(){
