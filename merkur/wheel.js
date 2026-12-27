@@ -1,3 +1,4 @@
+import {registerPromotion,backToPromotions,setTurbo} from './promotions.js?v=1';
 import {turboPanel} from './turbo.js?v=2';
 import {createRulesPanel} from './rules.js?v=11';
 // Rrotullo Merkurin: hourly spins and promotional progress, with server-authoritative draws.
@@ -336,7 +337,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
 
 if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pathname.startsWith(path))){
  const staff=location.pathname.startsWith('/stafi/'),config=window.APC_CONFIG,storageKey=staff?'apc.staff.auth.v1':'apc.portal.auth.v1';
- let dialog=null,view=null,owner='',checking=false;
+ let dialog=null,view=null,owner='';
  const session=()=>{try{const s=JSON.parse(localStorage.getItem(storageKey)||'null');return s?.user?.id&&s.access_token&&s.expires_at>Date.now()/1000+15?s:null;}catch{return null;}};
  function close(){view?.dispose();view=null;dialog?.close();dialog?.remove();dialog=null;}
  async function api(kind,action,data){
@@ -352,7 +353,7 @@ if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pa
   const header=document.createElement('header');header.className='merkur-dialog-header';
   const brand=document.createElement('div');const mark=document.createElement('span');mark.className='merkur-brand-mark';mark.textContent='✦';mark.setAttribute('aria-hidden','true');const title=document.createElement('h1');title.id='merkur-dialog-title';title.textContent='Rrotullo Merkurin';brand.append(mark,title);
   const exit=document.createElement('button');exit.type='button';exit.className='merkur-close';exit.setAttribute('aria-label','Mbyll Rrotullo Merkurin');exit.textContent='×';exit.addEventListener('click',close);
-  header.append(brand,exit);dialog.append(header);view=createMerkurView({staff,api,onVerify:()=>{const profile=[...document.querySelectorAll('.bottom-nav button,.sidebar nav button')].find(button=>button.textContent.trim()==='Profili');if(profile){close();profile.click();}}});dialog.append(view.element);document.body.append(dialog);
+  header.append(backToPromotions('wheel',close),brand,exit);dialog.append(header);view=createMerkurView({staff,api,onVerify:()=>{const profile=[...document.querySelectorAll('.bottom-nav button,.sidebar nav button')].find(button=>button.textContent.trim()==='Profili');if(profile){close();profile.click();}}});dialog.append(view.element);document.body.append(dialog);
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.showModal();
  }
  let windowSlot=null,slotOffset=0,slotPending=false,slotTimer=null;
@@ -364,35 +365,28 @@ if(typeof window!=='undefined'&&['/stafi/','/regjister/'].some(path=>location.pa
    clearTimeout(slotTimer);
    const now=Date.now()+slotOffset;
    const next=windowSlot&&[Date.parse(windowSlot.starts_at),Date.parse(windowSlot.ends_at)].find(t=>t>now);
-   if(next&&next-now<=2147483000)slotTimer=setTimeout(()=>{ensureMenus();void syncSlot();if(dialog?.open)void view?.refresh();},next-now+25);
-   ensureMenus();
+   if(next&&next-now<=2147483000)slotTimer=setTimeout(()=>{updateTurbo();void syncSlot();if(dialog?.open)void view?.refresh();},next-now+25);
+   updateTurbo();
   }catch{}finally{slotPending=false;}
  }
- function labelMenu(button){
-  if(staff)return;
-  const stamp=Date.now()+slotOffset;const active=windowSlot&&stamp>=Date.parse(windowSlot.starts_at)&&stamp<Date.parse(windowSlot.ends_at);
-  const label=active?'Turbo Night':'Rrotullo Merkurin';
-  if(button.lastElementChild?.textContent!==label){
-   button.firstElementChild.textContent=active?'⚡':'✦';button.lastElementChild.textContent=label;button.setAttribute('aria-label',label);
+ function updateTurbo(){
+  const stamp=Date.now()+slotOffset;
+  setTurbo(!staff&&windowSlot&&stamp>=Date.parse(windowSlot.starts_at)&&stamp<Date.parse(windowSlot.ends_at));
+ }
+ registerPromotion('wheel',{
+  order:1,icon:'mp-wheel',symbol:'✦',name:'Rrotullo Merkurin',
+  player:'Rrota dhe distinktivët e mi',staff:'Rrota, çmimet dhe Turbo Night',open,
+  onAccount(id){
+   close();owner=id;windowSlot=null;clearTimeout(slotTimer);updateTurbo();
+   if(id)void syncSlot();
   }
+ });
+ function syncWheel(){
+  if(document.hidden||!owner)return;
+  updateTurbo();void syncSlot();if(dialog?.open)void view?.refresh();
  }
- function ensureMenus(){
-  if(checking)return;checking=true;
-  try{
-   const s=session(),id=s?.user.id||'';
-   if(owner&&owner!==id)close();const changed=owner!==id;owner=id;if(changed&&id)void syncSlot();
-   if(!id){document.querySelectorAll('[data-merkur-menu]').forEach(e=>e.remove());return;}
-   for(const nav of document.querySelectorAll('.sidebar nav,.bottom-nav')){
-    const existing=nav.querySelector('[data-merkur-menu]');
-    if(existing){labelMenu(existing);if(staff&&nav.children[3]!==existing)nav.insertBefore(existing,nav.children[3]||null);else if(!staff&&nav.firstElementChild!==existing)nav.prepend(existing);continue;}
-    const button=document.createElement('button');button.type='button';button.className=nav.classList.contains('bottom-nav')?'merkur-nav-button':'nav-item merkur-nav-button';button.dataset.merkurMenu='true';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-label','Rrotullo Merkurin');
-    const icon=document.createElement('span');icon.className='merkur-nav-icon';icon.textContent='✦';icon.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent='Rrotullo Merkurin';button.append(icon,label);labelMenu(button);button.addEventListener('click',open);if(staff)nav.insertBefore(button,nav.children[3]||null);else nav.prepend(button);
-   }
-  }finally{checking=false;}
- }
- let queued=false;const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;ensureMenus();});};
- new MutationObserver(schedule).observe(document.getElementById('root'),{subtree:true,childList:true});
- window.addEventListener('focus',()=>{ensureMenus();void syncSlot();if(dialog?.open)void view?.refresh();});window.addEventListener('storage',ensureMenus);window.addEventListener('pagehide',close);
- document.addEventListener('visibilitychange',()=>{ensureMenus();void syncSlot();if(document.visibilityState==='visible'&&dialog?.open)void view?.refresh();});
- setInterval(()=>{ensureMenus();void syncSlot();if(dialog?.open&&document.visibilityState!=='hidden')void view?.refresh();},30000);ensureMenus();
+ window.addEventListener('focus',syncWheel);
+ window.addEventListener('pagehide',close);
+ document.addEventListener('visibilitychange',syncWheel);
+ setInterval(syncWheel,30000);
 }

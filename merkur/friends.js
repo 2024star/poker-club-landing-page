@@ -1,3 +1,4 @@
+import {registerPromotion,backToPromotions} from './promotions.js?v=1';
 // Merkuri Friends • player and floor panels share one authenticated API.
 const staff=location.pathname.startsWith('/stafi/');
 const key=staff?'apc.staff.auth.v1':'apc.portal.auth.v1';
@@ -40,7 +41,7 @@ function openPanel(){
  const exit=button('×',closePanel,'mf-close');
  exit.setAttribute('aria-label','Mbyll');
  const refresh=button('Rifresko',()=>request(),'mf-refresh');
- const header=el('header','mf-head',el('h2','','Merkuri Friends'),refresh,exit);
+ const header=el('header','mf-head',backToPromotions('friends',closePanel),el('h2','','Merkuri Friends'),refresh,exit);
  dialog.setAttribute('aria-label','Merkuri Friends');
  dialog.append(header,note,body);
  dialog.addEventListener('cancel',e=>{e.preventDefault();closePanel()});
@@ -189,28 +190,13 @@ function openPanel(){
  ctx.poll=setInterval(()=>{if(!document.hidden)ctx.sync()},30000);
  request();
 }
-function menus(){
- const id=session()?.user.id;
- if(current&&current.owner!==id)closePanel();
- for(const nav of document.querySelectorAll('#root .sidebar nav,#root .bottom-nav')){
-  let b=nav.querySelector('[data-mf-menu]');
-  if(!id){b?.remove();continue}
-  if(!b){
-   b=button('',openPanel,nav.classList.contains('bottom-nav')?'mf-menu':'nav-item mf-menu');
-   b.dataset.mfMenu='true';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label','Merkuri Friends');
-   const icon=el('span','mf-people');icon.setAttribute('aria-hidden','true');
-   b.replaceChildren(icon,el('span','','Merkuri Friends'));
-   nav.append(b);
-  }
-  const wheel=nav.querySelector('[data-merkur-menu]');
-  if(wheel&&(!staff||nav.children.length>=5)&&wheel.nextElementSibling!==b)wheel.after(b);
- }
-}
-const root=document.getElementById('root');
-if(root){
- new MutationObserver(menus).observe(root,{childList:true,subtree:true});
- for(const event of ['storage','focus','pageshow'])window.addEventListener(event,()=>{menus();current?.sync()});
+if(document.getElementById('root')){
+ registerPromotion('friends',{
+  order:2,icon:'mp-friends',name:'Merkuri Friends',
+  player:'Ftesat dhe distinktivët e mi',staff:'Ftesat dhe përdorimi i distinktivëve',
+  open:openPanel,onAccount:closePanel
+ });
+ for(const event of ['storage','focus','pageshow'])window.addEventListener(event,()=>current?.sync());
  window.addEventListener('pagehide',closePanel);
- document.addEventListener('visibilitychange',()=>{menus();if(!document.hidden)current?.sync()});
- setInterval(menus,15000);menus();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)current?.sync()});
 }

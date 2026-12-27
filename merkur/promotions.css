@@ -1,0 +1,26 @@
+.mp-dialog{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 40px);margin:auto;padding:0;border:0;border-radius:22px;box-shadow:0 24px 90px #021d3466;background:#f3f6f8;color:#15324d;font:16px/1.4 system-ui,sans-serif;overflow:auto}
+.mp-dialog::backdrop{background:#071a35a8;backdrop-filter:blur(4px)}
+.mp-dialog .mp-head{background:#102c43;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:15px 18px;color:#fff}
+.mp-dialog .mp-head h2{font:700 20px/1.3 system-ui;margin:0;color:inherit}
+.mp-list{display:grid;gap:12px;padding:16px}
+.mp-dialog .mp-item{font:inherit;display:grid;align-items:center;grid-template-columns:48px minmax(0,1fr) 14px;gap:14px;background:#fff;border:1px solid #d9e4ea;border-radius:16px;color:inherit;cursor:pointer;padding:18px 14px;text-align:left;width:100%}
+.mp-item:hover{background:#fcfdfd;border-color:#90aba9}
+.mp-item strong,.mp-item small{display:block;line-height:1.35}
+.mp-item small{color:#536b7a;font-size:13px;margin-top:4px}
+.mp-item .mp-live{color:#8e5000;font-weight:700}
+.mp-arrow{color:#647888;font-size:26px}
+.mp-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;color:#fbd077;background:#163951;font-size:28px}
+.mp-icon.mp-friends{background:#145845;color:#fff}
+.mp-icon.mp-friends:before{content:"";width:26px;height:25px;background:radial-gradient(circle at 32% 26%,currentColor 0 4px,transparent 4.5px),radial-gradient(circle at 75% 32%,currentColor 0 3px,transparent 3.5px),radial-gradient(ellipse 8px 9px at 32% 94%,currentColor 98%,transparent 100%),radial-gradient(ellipse 6px 7px at 76% 94%,currentColor 98%,transparent 100%);border-radius:5px}
+.mp-dialog .mp-exit,.merkur-dialog .mp-back,.mf-dialog .mp-back{display:grid;place-items:center;min-width:40px;height:40px;padding:0;cursor:pointer;background:transparent;border:1px solid #7693a5;border-radius:50%;color:#fff;font:26px/1 system-ui}
+.mp-dialog button:focus-visible,.mp-back:focus-visible{outline:3px solid #deac4c;outline-offset:2px}
+.merkur-dialog-header>div{flex:1}
+.merkur-dialog-header .mp-back+div .merkur-brand-mark{display:none}
+.shell .bottom-nav button[data-merkur-menu]{min-width:73px}
+@media(max-width:430px){
+ .mf-dialog .mf-head,.merkur-dialog .merkur-dialog-header{padding:12px 10px;gap:7px}
+ .mf-dialog .mf-head h2,.merkur-dialog .merkur-dialog-header h1{font-size:16px}
+ .mf-dialog .mf-refresh{padding:0 7px;font-size:12px}
+ .mp-list{padding:12px}
+ .mp-dialog .mp-item{gap:10px;padding:15px 12px}
+}
