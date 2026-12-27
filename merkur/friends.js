@@ -71,12 +71,12 @@ function openPanel(){
   check.addEventListener('change',()=>{consent=check.checked});
   const submit=el('button','mf-btn','Shto ftesën');submit.type='submit';
   const form=el('form','mf-form',el('label','mf-label','9 shifrat e fundit të telefonit',input),
-    el('label','mf-check',check,'Kam pëlqimin e shokut për këtë ftesë dhe konfirmoj se është 21+.'),submit,
+    el('label','mf-check',check,'Konfirmoj se shoku është 21+ dhe pranon ftesën dhe ruajtjen e numrit në listën e kontakteve të administratorit edhe pasi skadon ftesa.'),submit,
     tiny('Njoftoje vetë shokun. Aplikacioni nuk dërgon mesazh. Kontrollo numrin para ruajtjes, sepse çdo ftesë zë një vend.'));
   form.addEventListener('submit',e=>{
    e.preventDefault();
    if(!input.value.trim()||!check.checked)return;
-   request('invite',{phone:input.value.trim(),campaign:data.campaign,consent:true});
+   request('invite',{phone:input.value.trim(),campaign:data.campaign,consent:true,save_contact:true});
   });
   return form;
  }
@@ -106,6 +106,12 @@ function openPanel(){
    }catch{note.textContent='Historiku nuk u ngarkua. Provo përsëri.';}
   },'ph-link'));
   if(staff&&data.admin){
+   body.append(button('Kontaktet',async()=>{
+    try{
+     const {showContacts}=await import('/stafi/friend-contacts.js?v=1');
+     if(current===ctx&&data.admin)showContacts(dialog,owner,session);
+    }catch{note.textContent='Kontaktet nuk u ngarkuan. Provo përsëri.';}
+   },'ph-link'));
    const active=data.active;
    const change=button(active?'Mbyll ftesat e reja':'Hap promocion të ri',()=>{
     if(confirm(active?'Të mbyllen ftesat e reja? Ftesat dhe distinktivët e dhënë ruajnë afatet e tyre.':'Të hapet Merkuri Friends për lojtarët e verifikuar 21+ me tri ftesa të reja për secilin?')){
