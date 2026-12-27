@@ -95,6 +95,12 @@ function openPanel(){
   banner.lastChild.append(stat(staff?batch.length:batch.length+' / 3','Ftesa'),stat(good,'Realizuar'),stat(earned.length,'Distinktivë'));
   if(data.opened)banner.append(tiny('Fillimi '+date(data.opened)+(data.closed?' · Mbyllja '+date(data.closed):'')+' · Tiranë'));
   body.append(banner);
+  if(staff&&data.admin)body.append(button('Historiku',async()=>{
+   try{
+    const {showHistory}=await import('/stafi/promo-history.js?v=1');
+    if(current===ctx)showHistory('friends',data.campaign,dialog,owner,session);
+   }catch{note.textContent='Historiku nuk u ngarkua. Provo përsëri.';}
+  },'ph-link'));
   if(staff&&data.admin){
    const active=data.active;
    const change=button(active?'Mbyll ftesat e reja':'Hap promocion të ri',()=>{

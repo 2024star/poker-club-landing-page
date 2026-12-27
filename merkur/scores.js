@@ -120,6 +120,12 @@ function open(){
   const hero=el('div','gr-hero',bold('3 rezultate të sakta · 1 kavo'),el('p','',staff?'Pas përfundimit të tri ndeshjeve, konfirmo rezultatet. Aplikacioni zgjedh automatikisht të gjithë fituesit me 3/3.':'Çdo parashikim mbyllet në orën e fillimit të ndeshjes. Orari sipas Tiranës.'));
   if(!staff)hero.prepend(line(hero.firstElementChild,small('21+')));
   body.append(hero);
+  if(staff&&data.admin)body.append(button('Historiku',async()=>{
+   try{
+    const {showHistory}=await import('/stafi/promo-history.js?v=1');
+    if(current===ctx)showHistory('scores',r?.id,dialog,owner,session);
+   }catch{tell('Historiku nuk u ngarkua. Provo përsëri.');}
+  },'ph-link'));
   if(data.admin)body.append(button('+ Raund i ri',()=>draft(null),'gr-primary'));
   if(!rounds.some(active))body.append(box(bold('Nuk ka raund aktiv.'),small(staff?'Vetëm administratori mund të aktivizojë një draft.':'Raundi i ardhshëm do të shfaqet këtu kur ta hapë stafi.')));
   if(!r)return;
