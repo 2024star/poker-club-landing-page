@@ -118,7 +118,7 @@ function open(){
   const rounds=data.rounds;
   const r=rounds.find(z=>z.id===selected)||rounds.find(z=>z.status==='open')||rounds.find(active)||rounds[0];
   const hero=el('div','gr-hero',bold('3 rezultate të sakta · 1 kavo'),el('p','',staff?'Pas përfundimit të tri ndeshjeve, konfirmo rezultatet. Aplikacioni zgjedh automatikisht të gjithë fituesit me 3/3.':'Çdo parashikim mbyllet në orën e fillimit të ndeshjes. Orari sipas Tiranës.'));
-  if(!staff)hero.append(small('21+ · Lojërat e fatit krijojnë varësi. Kujdes në ushtrimin e tyre të tejzgjatur.'));
+  if(!staff)hero.prepend(line(hero.firstElementChild,small('21+')));
   body.append(hero);
   if(data.admin)body.append(button('+ Raund i ri',()=>draft(null),'gr-primary'));
   if(!rounds.some(active))body.append(box(bold('Nuk ka raund aktiv.'),small(staff?'Vetëm administratori mund të aktivizojë një draft.':'Raundi i ardhshëm do të shfaqet këtu kur ta hapë stafi.')));
