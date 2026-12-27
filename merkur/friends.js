@@ -107,7 +107,6 @@ function openPanel(){
   const rules=el('section','mf-rules',el('b','','1 shok → 1 distinktiv · 2 → 2 · 3 → 4'),
    el('p','','Çdo shok i ri duhet të regjistrohet, të verifikohet dhe të ulet në tavolinë brenda 72 orëve nga ftesa.'),
    el('p','','Çdo distinktiv vlen 50 kavo dhe skadon 7 ditë nga marrja. Përdorimin e konfirmon stafi në sallë.'));
-  if(!staff)rules.append(tiny('Lojërat e fatit krijojnë varësi. Kujdes në ushtrimin e tyre të tejzgjatur.'));
   body.append(rules);
   const tabs=el('div','mf-tabs');
   for(const [id,title] of [['invites','Ftesat'],['awards','Distinktivët']]){
