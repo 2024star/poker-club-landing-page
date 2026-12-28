@@ -23,7 +23,7 @@ export function showHistory(kind,id,host,owner,session){
  const shared=kind==='predictions';
  if((!shared&&!location.pathname.startsWith('/stafi/'))||!host.open||!owner||owner!==session()?.user.id)return;
  dispose?.();
- const friends=kind==='friends',title=friends?'Merkuri Friends':'Gjej rezultatin';
+ const friends=kind==='friends',title=friends?'1 Shok = 1 Kavo':'Gjej rezultatin';
  const heading=shared?'Parashikimet':'Historiku';
  const dialog=el('dialog','ph-dialog');dialog.setAttribute('aria-label',heading+' · '+title);
  const body=el('div','ph-body'),refresh=button('Rifresko',()=>load());

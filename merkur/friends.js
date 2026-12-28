@@ -1,5 +1,5 @@
 import {registerPromotion,backToPromotions} from './promotions.js?v=1';
-// Merkuri Friends • player and floor panels share one authenticated API.
+const promotionName='1 Shok = 1 Kavo';
 const staff=location.pathname.startsWith('/stafi/');
 const key=staff?'apc.staff.auth.v1':'apc.portal.auth.v1';
 const session=()=>{
@@ -41,8 +41,8 @@ function openPanel(){
  const exit=button('×',closePanel,'mf-close');
  exit.setAttribute('aria-label','Mbyll');
  const refresh=button('Rifresko',()=>request(),'mf-refresh');
- const header=el('header','mf-head',backToPromotions('friends',closePanel),el('h2','','Merkuri Friends'),refresh,exit);
- dialog.setAttribute('aria-label','Merkuri Friends');
+ const header=el('header','mf-head',backToPromotions('friends',closePanel),el('h2','',promotionName),refresh,exit);
+ dialog.setAttribute('aria-label',promotionName);
  dialog.append(header,note,body);
  dialog.addEventListener('cancel',e=>{e.preventDefault();closePanel()});
  document.body.append(dialog);dialog.showModal();
@@ -85,7 +85,7 @@ function openPanel(){
   updateSlots=null;
   body.replaceChildren();
   if(!data.eligible){
-   body.append(el('p','mf-box','Merkuri Friends është për lojtarët 21+ me identitet dhe telefon të verifikuar. Kontrollo profilin ose kontakto stafin.'));return;
+   body.append(el('p','mf-box','Promocioni «'+promotionName+'» është për lojtarët 21+ me identitet dhe telefon të verifikuar. Kontrollo profilin ose kontakto stafin.'));return;
   }
   const all=data.invites,awards=data.awards;
   const byId=new Map(all.map(i=>[i.id,i]));
@@ -101,20 +101,20 @@ function openPanel(){
   body.append(banner);
   if(staff&&data.admin)body.append(button('Historiku',async()=>{
    try{
-    const {showHistory}=await import('/stafi/promo-history.js?v=1');
+    const {showHistory}=await import('/stafi/promo-history.js?v=3');
     if(current===ctx)showHistory('friends',data.campaign,dialog,owner,session);
    }catch{note.textContent='Historiku nuk u ngarkua. Provo përsëri.';}
   },'ph-link'));
   if(staff&&data.admin){
    body.append(button('Kontaktet',async()=>{
     try{
-     const {showContacts}=await import('/stafi/friend-contacts.js?v=1');
+     const {showContacts}=await import('/stafi/friend-contacts.js?v=2');
      if(current===ctx&&data.admin)showContacts(dialog,owner,session);
     }catch{note.textContent='Kontaktet nuk u ngarkuan. Provo përsëri.';}
    },'ph-link'));
    const active=data.active;
    const change=button(active?'Mbyll ftesat e reja':'Hap promocion të ri',()=>{
-    if(confirm(active?'Të mbyllen ftesat e reja? Ftesat dhe distinktivët e dhënë ruajnë afatet e tyre.':'Të hapet Merkuri Friends për lojtarët e verifikuar 21+ me tri ftesa të reja për secilin?')){
+    if(confirm(active?'Të mbyllen ftesat e reja? Ftesat dhe distinktivët e dhënë ruajnë afatet e tyre.':'Të hapet promocioni «'+promotionName+'» për lojtarët e verifikuar 21+ me tri ftesa të reja për secilin?')){
      request(active?'stop':'start',{campaign:data.campaign});
     }
    },'mf-btn mf-admin');
@@ -220,7 +220,7 @@ function openPanel(){
 }
 if(document.getElementById('root')){
  registerPromotion('friends',{
-  order:2,icon:'mp-friends',name:'Merkuri Friends',
+  order:2,icon:'mp-friends',name:promotionName,
   player:'Ftesat dhe distinktivët e mi',staff:'Ftesat dhe përdorimi i distinktivëve',
   open:openPanel,onAccount:closePanel
  });

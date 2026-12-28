@@ -5,11 +5,11 @@ export function showContacts(host,owner,session){
  dispose?.();
  const dialog=document.createElement('dialog');
  dialog.className='ph-dialog';
- dialog.setAttribute('aria-label','Kontaktet e Merkuri Friends');
+ dialog.setAttribute('aria-label','Kontaktet · 1 Shok = 1 Kavo');
  dialog.innerHTML=`
   <header class="ph-head">
-   <button type="button" aria-label="Kthehu te Merkuri Friends">‹</button>
-   <div><strong>Kontaktet</strong><small>Merkuri Friends</small></div>
+   <button type="button" aria-label="Kthehu te 1 Shok = 1 Kavo">‹</button>
+   <div><strong>Kontaktet</strong><small>1 Shok = 1 Kavo</small></div>
    <button type="button">Rifresko</button>
   </header>
   <section class="ph-body">
@@ -57,7 +57,7 @@ export function showContacts(host,owner,session){
   if(!valid()||!list.value)return;
   const file=new Blob(['\uFEFFTelefoni\r\n',list.value.replaceAll('\n','\r\n'),'\r\n'],{type:'text/csv;charset=utf-8'});
   const link=document.createElement('a'),url=URL.createObjectURL(file);
-  link.href=url;link.download='Merkuri-Friends.csv';
+  link.href=url;link.download='1-Shok-1-Kavo.csv';
   dialog.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
  };
