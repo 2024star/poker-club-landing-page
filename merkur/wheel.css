@@ -81,3 +81,11 @@
 .mt-events article{gap:5px;font-size:14px}
 .mt-events .mt-actions{margin-top:6px}
 @media(max-width:560px){.mt-live .merkur-spin{width:74px;height:74px;border-width:4px}.mt-live .merkur-spin>span{font-size:21px}.mt-live .merkur-spin>strong{font-size:11px}.mt-live .merkur-play-layout{grid-template-columns:minmax(0,1fr);margin-top:16px;gap:14px}.mt-info{text-align:center}.mt-prizes{justify-content:center}.mt-admin .mt-bar h2{font-size:19px}}
+
+.merkur-point-box{padding:12px 14px;border:1px solid #ccdcd9;border-radius:14px;background:#fff;margin-bottom:12px}
+.merkur-point-balance{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;color:#42576b}
+.merkur-point-balance strong{font-size:17px;color:#135340}
+.merkur-dialog .merkur-point-spin{display:block;width:100%;margin-top:10px;background:#135340;border-color:#135340;color:#fff;font-weight:700;min-height:48px}
+.merkur-point-spin:focus-visible{outline:3px solid #ce9332;outline-offset:3px}
+.merkur-history-item .merkur-debit{font-weight:700;color:#925026}
+.merkur-wheel-box{overflow:clip}
