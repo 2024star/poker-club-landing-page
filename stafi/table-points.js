@@ -9,12 +9,19 @@ export function canAdjustPoints(entry,snapshot){
  if(!entry||entry.status!=='seated'||entry.verified!==true||entry.phone_verified!==true)return false;
  return snapshot?.players?.some(p=>p.id===entry.player_id&&p.verified===true&&p.phone_verified===true)===true;
 }
+function autoPointsLabel(value){
+ return 'Kjo ulje · '+value+' pikë automatike. Pas orës së 2-të dhe të 3-të shtohet nga 1 pikë. Nga ora e katërt shtohen 2 pikë për çdo orë të plotë.';
+}
 export function createPointsPicker({document:doc=document,entry,player,pending=null,submit,remember=()=>{},done=()=>{}}){
  const make=(tag,cls,text)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
  const dialog=make('dialog','staff-points-dialog');dialog.setAttribute('aria-labelledby','staff-points-title');
  const header=make('header'),heading=make('div'),title=make('h2','',entry.alias||player?.alias||player?.full_name||'Pikë');title.id='staff-points-title';heading.append(title);
  if(player?.full_name&&player.full_name!==entry.alias)heading.append(make('small','',player.full_name));
  if(player?.points!==null&&player?.points!==undefined)heading.append(make('p','staff-points-balance',new Intl.NumberFormat('sq-AL',{maximumFractionDigits:2}).format(player.points)+' pikë'));
+ if(Number.isInteger(entry.auto_seat_points)){
+  const auto=make('small','staff-points-auto',autoPointsLabel(entry.auto_seat_points));
+  auto.setAttribute('aria-live','polite');heading.append(auto);
+ }
  const close=make('button','staff-points-close','×');close.type='button';close.setAttribute('aria-label','Mbyll pikët');close.addEventListener('click',()=>dialog.close());header.append(heading,close);dialog.append(header);
  const notice=make('p','staff-points-status');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
  const plus=make('div','staff-points-presets staff-points-plus'),minus=make('div','staff-points-presets staff-points-minus');
@@ -66,11 +73,24 @@ if(typeof window!=='undefined'&&location.pathname.startsWith('/stafi/')){
    if(!navigator.onLine)throw Error('Lidhu me internet dhe provo përsëri.');
    return request('apc_staff_adjust_points',{p_entry_id:value.entry_id,p_delta:value.delta,p_request_id:value.request_id});
   },done:(result,selected)=>{if(player)player.points=result.points;window.dispatchEvent(new Event('apc-points-changed'));toast((result.delta>0?'+':'−')+Math.abs(result.delta)+' pikë · '+selected.alias);void sync(true);}});
-  const opened=dialog;opened.dataset.pointsOwner=entry.player_id;opened.addEventListener('close',()=>{opened.remove();if(dialog===opened)dialog=null;},{once:true});document.body.append(opened);opened.showModal();
+  const opened=dialog;opened.dataset.pointsOwner=entry.player_id;opened.dataset.pointsEntry=entry.id;opened.addEventListener('close',()=>{opened.remove();if(dialog===opened)dialog=null;},{once:true});document.body.append(opened);opened.showModal();
  }
  function paint(){
   if(!session()||session().user.id!==owner){clear();return;}
   if(dialog&&!snapshot?.players?.some(p=>p.id===dialog.dataset.pointsOwner&&p.verified===true&&p.phone_verified===true))close();
+  if(dialog){
+   const points=dialog.querySelector('.staff-points-auto');
+   const entry=snapshot?.queue?.find(e=>e.id===dialog.dataset.pointsEntry&&e.player_id===dialog.dataset.pointsOwner);
+   if(points&&Number.isInteger(entry?.auto_seat_points)){
+    const label=autoPointsLabel(entry.auto_seat_points);
+    if(points.textContent!==label)points.textContent=label;
+    const balance=dialog.querySelector('.staff-points-balance'),player=snapshot.players.find(p=>p.id===entry.player_id);
+    if(balance&&player?.points!=null){
+     const total=new Intl.NumberFormat('sq-AL',{maximumFractionDigits:2}).format(player.points)+' pikë';
+     if(balance.textContent!==total)balance.textContent=total;
+    }
+   }
+  }
   for(const row of document.querySelectorAll('.seated-entry')){
    const actions=row.querySelector('.seated-actions');if(!actions)continue;
    const entry=findSeatedEntry(row,snapshot);let button=actions.querySelector('[data-staff-points]');
