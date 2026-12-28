@@ -3,14 +3,7 @@ export function createShiftPointsView({document:doc=document,load,getOwner,now=(
  const element=make('section','panel player-shift-points');element.hidden=true;element.dataset.playerShiftPoints='true';element.setAttribute('aria-label','Pikët e lojtarëve të verifikuar në 24 orët e fundit');
  const date=new Intl.DateTimeFormat('sq-AL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/Tirane'});
  const number=new Intl.NumberFormat('sq-AL',{maximumFractionDigits:2}),day=24*3600000;
- let items=[],cursor=null,busy=false,disposed=false,sequence=0,controller=null,loaded=false,expiry=null,offset=0;
- function clear(){items=[];cursor=null;loaded=false;cancel(expiry);expiry=null;element.replaceChildren();element.hidden=true;}
- function prune(){
-  const stamp=now()+offset;
-  items=items.filter(item=>Number.isFinite(Number(item.amount))&&typeof item.alias==='string'&&Date.parse(item.created_at)>=stamp-day&&Date.parse(item.created_at)<=stamp);
- }
- function render(){
-  element.replaceChildren();element.hidden=!loaded;if(!loaded)return;
+ function render(items){
   const heading=make('header','player-shift-points-heading'),title=make('div','player-shift-points-title');
   title.append(make('h2','','Pikët e lojtarëve të verifikuar'),make('p','player-shift-points-period','24 orët e fundit'));heading.append(title);element.append(heading);
   if(!items.length)element.append(make('p','player-shift-points-empty','Ende nuk ka lëvizje pikësh në 24 orët e fundit.'));
@@ -24,53 +17,75 @@ export function createShiftPointsView({document:doc=document,load,getOwner,now=(
     const time=make('time','',date.format(new Date(item.created_at)));time.dateTime=item.created_at;value.append(time);row.append(info,value);list.append(row);
    }element.append(list);
   }
-  if(cursor){const more=make('button','button outline player-shift-points-more',busy?'Duke ngarkuar…':'Shfaq më shumë');more.type='button';more.disabled=busy;more.addEventListener('click',()=>void refresh(true));element.append(more);}
  }
- function scheduleExpiry(){
-  cancel(expiry);expiry=null;const next=Math.min(...items.map(item=>Date.parse(item.created_at)+day+1));
-  if(Number.isFinite(next))expiry=later(()=>{prune();render();scheduleExpiry();},Math.min(2147483647,Math.max(1,next-now()-offset)));
- }
- async function refresh(more=false){
-  if(disposed||busy)return;const owner=getOwner();if(!owner){clear();return;}const requestedCursor=more?cursor:null;if(more&&!requestedCursor)return;
-  const ticket=++sequence;controller=new AbortController();busy=true;if(more)render();
-  try{
-   const data=await load({cursor:requestedCursor,signal:controller.signal});
-   if(disposed||ticket!==sequence)return;if(getOwner()!==owner){clear();return;}
-   if(!data||!Array.isArray(data.items)||!Number.isFinite(Date.parse(data.server_time))){clear();return;}
-   offset=Date.parse(data.server_time)-now();
-   items=[...new Map([...(more?items:[]),...data.items].map(item=>[item.id,item])).values()];prune();cursor=data.next_cursor||null;loaded=true;scheduleExpiry();
-  }catch{if(!disposed&&ticket===sequence)clear();}
-  finally{if(!disposed&&ticket===sequence){busy=false;controller=null;render();}}
- }
- function suspend(){sequence++;controller?.abort();controller=null;busy=false;clear();}
- return {element,refresh,invalidate(){suspend();return refresh();},suspend,dispose(){disposed=true;suspend();element.remove();}};
+ return createHistoryList({doc,element,load,getOwner,now,later,cancel,render,timeKey:'created_at',duration:day,
+  valid:item=>Number.isFinite(Number(item.amount))&&typeof item.alias==='string'});
 }
 
-export function mountShiftPoints({window:win=window,document:doc=document,fetch:request=fetch,setInterval:repeat=setInterval,clearInterval:stop=clearInterval}={}){
- const config=win.APC_CONFIG,key='apc.portal.auth.v1';let view=null,anchor=null,owner='',queued=false;
- const session=()=>{try{const s=JSON.parse(win.localStorage.getItem(key)||'null');return s?.user?.id&&s.access_token&&s.expires_at>Date.now()/1000+15?s:null;}catch{return null;}};
- function destroy(){view?.dispose();view=null;anchor=null;owner='';}
- async function load({cursor,signal}){
-  const current=session(),actor=owner;if(!current||current.user.id!==actor)throw Error('Identifikohu përsëri.');
-  const requestedView=view,timer=setTimeout(()=>{if(view===requestedView&&owner===actor)requestedView?.suspend();},10000);
+// Each panel has its own cursor and visible count. Refresh the expanded window without collapsing it.
+export function createHistoryList({doc,element,load,getOwner,now,render,timeKey,duration,valid=()=>true,later=setTimeout,cancel=clearTimeout}){
+ const step=5;
+ let items=[],cursor=null,visible=step,loaded=false,disposed=false,request=null,expiry=null,offset=0;
+ function clear(){
+  cancel(expiry);items=[];cursor=null;loaded=false;element.replaceChildren();element.hidden=true;
+ }
+ function suspend(){
+  request?.abort();request=null;clear();
+ }
+ function paint(){
+  element.replaceChildren();element.hidden=false;render(items);
+  if(!cursor)return;
+  const more=doc.createElement('button');
+  more.type='button';more.className='button outline player-shift-points-more';
+  more.textContent='Shfaq më shumë';
+  more.addEventListener('click',()=>void refresh(true));
+  element.append(more);
+ }
+ function prune(rows){
+  const stamp=now()+offset;
+  return rows.filter(row=>{
+   const time=Date.parse(row[timeKey]);
+   return time>=stamp-duration&&time<=stamp&&valid(row);
+  });
+ }
+ function scheduleExpiry(){
+  cancel(expiry);
+  const next=items.reduce((t,row)=>Math.min(t,Date.parse(row[timeKey])+duration+1),Infinity);
+  if(Number.isFinite(next))expiry=later(()=>{
+   items=prune(items);paint();scheduleExpiry();
+   if(cursor&&items.length<visible)void refresh();
+  },Math.max(1,next-now()-offset));
+ }
+ async function refresh(more=false){
+  if(disposed||more&&!cursor)return;
+  const owner=getOwner();if(!owner){suspend();return;}
+  if(request){
+   if(!more)return;
+   request.abort();
+  }
+  const active=request=new AbortController();
+  const button=more&&element.querySelector('button');
+  if(button){button.disabled=true;button.textContent='Duke ngarkuar…';}
+  const target=more?visible+step:visible;
+  let after=more?cursor:null,remaining=more?step:target,rows=more?[...items]:[];
   try{
-   const response=await request(config.supabaseUrl+'/rest/v1/rpc/apc_player_recent_points',{method:'POST',cache:'no-store',signal,headers:{apikey:config.supabasePublicKey,Authorization:'Bearer '+current.access_token,'Content-Type':'application/json'},body:JSON.stringify({p_cursor:cursor,p_limit:30})});
-   const result=await response.json();if(!response.ok||session()?.user.id!==actor||owner!==actor)throw Error('Historiku nuk u ngarkua.');return result;
-  }finally{clearTimeout(timer);}
+   do{
+    const limit=Math.min(100,remaining);
+    const data=await load({cursor:after,limit,signal:active.signal});
+    if(active!==request||disposed)return;
+    if(getOwner()!==owner){suspend();return;}
+    if(!Array.isArray(data?.items)||!Number.isFinite(Date.parse(data.server_time)))throw Error('Të dhëna të pavlefshme.');
+    offset=Date.parse(data.server_time)-now();
+    rows.push(...data.items);after=data.next_cursor||null;remaining-=limit;
+   }while(after&&remaining>0);
+   const updated=prune([...new Map(rows.map(item=>[item.id,item])).values()]);
+   const changed=!loaded||more||!!cursor!==!!after||JSON.stringify(updated)!==JSON.stringify(items);
+   items=updated;cursor=after;visible=target;loaded=true;
+   if(changed)paint();
+   scheduleExpiry();
+  }catch{
+   if(request===active)clear();
+  }finally{if(request===active)request=null;}
  }
- function reconcile(){
-  const actor=session()?.user.id||'',grid=doc.querySelector('#root .tables-grid');
-  if(!actor||!grid||grid.dataset.pointsOwner!==actor){destroy();return;}
-  if(actor!==owner||grid!==anchor){destroy();owner=actor;anchor=grid;view=createShiftPointsView({document:doc,load,getOwner:()=>session()?.user.id||''});grid.after(view.element);if(doc.visibilityState!=='hidden')void view.refresh();}
-  else if(view.element.previousElementSibling!==grid)grid.after(view.element);
- }
- const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;reconcile();});};
- const observer=new win.MutationObserver(schedule);observer.observe(doc.getElementById('root')||doc.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-points-owner']});
- const update=()=>{reconcile();if(doc.visibilityState!=='hidden')void view?.invalidate();};
- const visibility=()=>{if(doc.visibilityState==='hidden')view?.suspend();else update();};
- for(const name of ['apc-points-changed','focus','storage','pageshow'])win.addEventListener(name,update);
- win.addEventListener('pagehide',destroy);doc.addEventListener('visibilitychange',visibility);
- const interval=repeat(()=>{reconcile();if(doc.visibilityState!=='hidden')void view?.refresh();},15000);reconcile();
- return {dispose(){observer.disconnect();stop(interval);for(const name of ['apc-points-changed','focus','storage','pageshow'])win.removeEventListener(name,update);win.removeEventListener('pagehide',destroy);doc.removeEventListener('visibilitychange',visibility);destroy();}};
+ return {element,refresh,invalidate(){suspend();return refresh();},suspend,dispose(){disposed=true;suspend();element.remove();}};
 }
-if(typeof window!=='undefined'&&location.pathname.startsWith('/regjister/'))mountShiftPoints();
