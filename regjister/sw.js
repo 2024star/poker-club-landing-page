@@ -44,8 +44,11 @@ self.addEventListener('push',event=>{
   const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
   const foreground=windows.some(client=>{const u=new URL(client.url);return u.origin===self.location.origin&&u.pathname.startsWith('/regjister/')&&client.visibilityState==='visible'});
   const sound=(!foreground||notice)&&binding.sound&&call.sound===true;
-  await self.registration.showNotification(notice?'MERKUR · '+call.title:'MERKUR · Është radha jote',{
-   body:notice?call.body:'Stafi të ka thirrur. Hape app-in dhe paraqitu te floormani.',tag:(notice?'merkur-notice-':'merkur-call-')+id,
+  // Both fields travel separately so older installs still display the complete notice.
+  const seatCredit=notice&&/^\+[12]$/.test(call.title)&&call.body==='Pike ne llogarine tende.';
+  const title=seatCredit?call.title+' '+call.body:call.title;
+  await self.registration.showNotification(notice?'MERKUR · '+title:'MERKUR · Është radha jote',{
+   body:seatCredit?'':notice?call.body:'Stafi të ka thirrur. Hape app-in dhe paraqitu te floormani.',tag:(notice?'merkur-notice-':'merkur-call-')+id,
    icon:'/regjister/icons/merkur-192.png',badge:'/regjister/icons/merkur-192.png',silent:!sound,
    ...(sound?{vibrate:binding.vibration&&call.vibration===true?[250,120,250,120,400]:[]}:{}),
    timestamp:Date.parse(notice?call.sent_at:call.called_at)||Date.now(),data:{type:call.type,entry_id:call.entry_id,broadcast_id:call.broadcast_id,expires_at:call.expires_at},requireInteraction:true
