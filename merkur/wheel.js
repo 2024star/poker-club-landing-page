@@ -240,12 +240,22 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
  }
  function renderPlayer(){
   clearInterval(liveTick);clearInterval(turboTick);clearTimeout(expiryTimer);
+  const keepRulesOpen=wrap.querySelector('.merkur-kavo-rules')?.open===true;
   frame();
   if(state.turbo){turboVersion++;liveWheel(state);return;}
   if(turboEvent){turboEvent=null;turboRequest=null;notice.textContent='';rotation=0;}
   turboNight();const data=state,badges=wheelSectors(data.badges||[]);
   const goals=data.period?(data.progress||[]).filter(item=>item.required>1):[];
   const heading=node('div',{class:'merkur-intro'},node('span',{class:'merkur-eyebrow'},'1 RROTULLIM FALAS ÇDO ORË'),node('h2',{},goals.length?'Si fitohen çmimet?':'Rrotullo Merkurin'));
+  if(data.kavo_wheel){
+   const rules=node('details',{class:'merkur-kavo-rules',style:'text-align:left;font-size:14px;line-height:1.45;margin:10px 0;color:#25445b'},
+    node('summary',{style:'cursor:pointer;font-weight:700'},'Si fitohet 1 Kavo në rrotë?'),
+    node('p',{},'Për çdo 120 pikë të shpenzuara nga të gjithë lojtarët, hapen dy çmime nga 1 Kavo në dy momente të rastësishme. Çmimet e padhëna ruhen.'),
+    node('p',{},'Mund të fitosh direkt në rrotën normale, falas, me bonus ose me 1 pikë. Vetëm rrotullimet me pikë rrisin totalin.'),
+    node('p',{},'Kur ka çmim të hapur, ke një mundësi për grup në rrotullimin e parë që përndryshe do të dilte pa çmim, bonus ose progres. Rrotullimet e tjera nuk japin mundësi shtesë për të njëjtin grup.'),
+    node('p',{},'Shansi për atë mundësi është 1 në 6 sot, 2 në 6 pas 15 ditësh larg tavolinës dhe deri në 3 në 6 pas 30 ditësh. Rritet çdo ditë të plotë. Nëse nuk je ulur ende, koha llogaritet nga regjistrimi. Distinktivi vlen 36 orë.'));
+   rules.open=keepRulesOpen;heading.append(rules);
+  }
   if(goals.length){
    const rules=node('div',{class:'merkur-hit-rules'});
    for(const item of goals){
@@ -288,7 +298,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
    }
    section.append(node('small',{},'Daljet nisin nga zero me promocionin tjetër.'));
    details.append(section);
-  }else if(!data.period)details.append(node('p',{class:'merkur-muted'},'Nuk ka promocion aktiv. Daljet për çmime nuk mblidhen.'));
+  }else if(!data.period&&!data.kavo_wheel)details.append(node('p',{class:'merkur-muted'},'Nuk ka promocion aktiv. Daljet për çmime nuk mblidhen.'));
   details.append(node('p',{class:'merkur-fineprint'},'Përdor fillimisht rrotullimet falas. Çdo rrotullim shtesë kushton 1 pikë dhe nuk shtyn orarin e rrotullimit falas. Distinktivet janë simbole virtuale pa vlerë monetare.'),legend(badges));
   layout.append(wheelBox,details);const history=personalHistory(data.history||[]);wrap.append(heading,layout,history);scheduleExpiry();
   spin.addEventListener('click',()=>play(false));
