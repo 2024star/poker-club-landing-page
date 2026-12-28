@@ -101,7 +101,7 @@ function openPanel(){
   body.append(banner);
   if(staff&&data.admin)body.append(button('Historiku',async()=>{
    try{
-    const {showHistory}=await import('/stafi/promo-history.js?v=3');
+    const {showHistory}=await import('/stafi/promo-history.js?v=4');
     if(current===ctx)showHistory('friends',data.campaign,dialog,owner,session);
    }catch{note.textContent='Historiku nuk u ngarkua. Provo përsëri.';}
   },'ph-link'));
@@ -123,7 +123,7 @@ function openPanel(){
   const rules=el('section','mf-rules',el('b','','1 shok → 1 distinktiv · 2 → 2 · 3 → 4'),
    el('p','','Fto vetëm shokë që nuk janë regjistruar më parë. Secili ka 72 orë për t’u regjistruar, për t’u verifikuar dhe për t’u ulur në tavolinë.'),
    el('p','','Nëse afati kalon pa u plotësuar të gjitha kushtet, vendi lirohet automatikisht për një shok tjetër.'),
-   el('p','','Çdo distinktiv vlen 50 kavo dhe skadon 7 ditë nga marrja. Përdorimin e konfirmon stafi në sallë.'));
+   el('p','','Çdo distinktiv vlen 1 kavo dhe skadon 7 ditë nga marrja. Përdorimin e konfirmon stafi në sallë.'));
   body.append(rules);
   const tabs=el('div','mf-tabs');
   for(const [id,title] of [['invites','Ftesat'],['awards','Distinktivët']]){
@@ -159,12 +159,12 @@ function openPanel(){
     for(const a of sorted){
      const i=byId.get(a.invitation);
      const code=a.id.slice(0,8).toUpperCase();
-     const row=el('article','mf-row',el('div','mf-line',el('b','','50 kavo · '+code),
+     const row=el('article','mf-row',el('div','mf-line',el('b','','1 kavo · '+code),
       a.used?el('strong','mf-muted','Përdorur'):i.held?el('strong','mf-muted','Në kontroll'):until(a.expires)),
       tiny((staff?'Ftuesi '+i.owner+' · ':'')+'Ftesa ••• '+i.suffix),
       tiny('Marrë '+date(a.issued)+' · '+(a.used?'Përdorur '+date(a.used)+(a.by?' · '+a.by:''):'Skadon '+date(a.expires))));
      if(staff&&active(a))row.append(button('Konfirmo përdorimin',()=>{
-      if(confirm('Konfirmon përdorimin e 50 kavo për '+i.owner+' ('+code+')?'))request('redeem',{award:a.id});
+      if(confirm('Konfirmon përdorimin e 1 kavo për '+i.owner+' ('+code+')?'))request('redeem',{award:a.id});
      }));
      list.append(row);
     }

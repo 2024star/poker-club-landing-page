@@ -99,7 +99,7 @@ export function showHistory(kind,id,host,owner,session){
       text('Ftesa · '+date(i.time)),text(i.qualified?'U ul në tavolinë · '+date(i.seated||i.qualified):'Afati · '+date(i.deadline)));
      for(const [n,a] of i.awards.entries()){
       const info=a.used?'Përdorur '+date(a.used)+(a.by?' · '+a.by:''):i.held?'Në kontroll':(Date.parse(a.expires)<=stamp?'Skaduar ':'Skadon ')+date(a.expires);
-      card.append(row(text('Distinktivi '+(n+1)+' · 50 kavo'),text(info)));
+      card.append(row(text('Distinktivi '+(n+1)+' · 1 kavo'),text(info)));
      }
     }else{
      const n=Object.keys(i.picks).length;
