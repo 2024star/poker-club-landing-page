@@ -74,7 +74,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
    const card=node('article',{class:'merkur-redemption'},node('span',{'aria-hidden':'true'},SYMBOLS[item.symbol]||'✨'),node('div',{},node('strong',{},item.alias||item.full_name),item.alias&&item.full_name?node('small',{},item.full_name):null,node('span',{},item.title),node('time',{datetime:item.expires_at},'Vlen deri '+formatExpiry(item.expires_at))),use);
    use.addEventListener('click',async()=>{
     if(use.disabled||disposed)return;use.disabled=true;notice.textContent='';
-    try{const response=await api('staff','redeem',{spin_id:item.id});if(disposed)return;state={...response,rules:state.rules};syncClock();wrap.querySelector('.merkur-staff-awards')?.replaceWith(staffAwards());wrap.querySelector('.merkur-staff-history')?.replaceWith(staffHistory());}
+    try{const response=await api('staff','redeem',{spin_id:item.id});if(disposed)return;state={...response,rules:state.rules};syncClock();updateReport();wrap.querySelector('.merkur-staff-awards')?.replaceWith(staffAwards());wrap.querySelector('.merkur-staff-history')?.replaceWith(staffHistory());}
     catch(error){if(!disposed){fail(error);use.disabled=false;void refresh();}}
    });section.append(card);
   }
@@ -92,9 +92,9 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
   try{
    const response=await api(staff?'staff':'player','state');if(disposed||spinning||timer||version!==epoch)return;
    state=staff?{...response,rules:state?.rules}:response;syncClock();
-   if(staff){wrap.querySelector('.merkur-staff-awards')?.replaceWith(staffAwards());wrap.querySelector('.merkur-staff-history')?.replaceWith(staffHistory());}
+   if(staff){updateReport(true);wrap.querySelector('.merkur-staff-awards')?.replaceWith(staffAwards());wrap.querySelector('.merkur-staff-history')?.replaceWith(staffHistory());}
    else if(!timer)renderPlayer();
-  }catch{}finally{refreshing=false;}
+  }catch{if(staff&&!disposed&&state&&epoch===version){delete state.kavo_report;updateReport();}}finally{refreshing=false;}
  }
  async function load(){
   if(disposed)return;
@@ -339,8 +339,67 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
    }
   }
  }
+ let reportVersion=0;
+ const reportDate=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/Tirane'});
+ function updateReport(passive=false){
+  const panel=wrap.querySelector('.mk-report'),r=state?.kavo_report;
+  if(!panel)return;
+  if(passive&&r&&!panel.hidden&&panel.dataset.revision===[r.points,r.won,r.used,r.expired,r.waiting,r.counted].join('-')&&panel.querySelector('details[open]')&&panel.querySelectorAll('.mk-winner').length>5)return;
+  const version=++reportVersion;
+  if(!r){panel.hidden=true;panel.replaceChildren();return;}
+  panel.hidden=false;
+  panel.dataset.revision=[r.points,r.won,r.used,r.expired,r.waiting,r.counted].join('-');
+  const opened=panel.querySelector('details')?.open===true;
+  const refreshButton=node('button',{type:'button',class:'merkur-text'},'Rifresko');
+  const header=node('div',{class:'mk-head'},node('div',{},node('span',{class:'merkur-eyebrow'},'ADMINISTRATOR'),node('h2',{},'Raporti i rrotës')),refreshButton);
+  const metric=(value,label)=>node('div',{},node('strong',{},String(value)),node('span',{},label));
+  const metrics=node('div',{class:'mk-totals'},metric(r.points,'Pikë të mbledhura'),metric(r.won,'Kavo të fituara'));
+  const line=node('p',{class:'mk-info'},'Që nga aktivizimi i çmimit «1 Kavo»');
+  const summary=node('div',{class:'mk-states'},metric(r.won-r.used-r.expired,'Aktive'),metric(r.used,'Të përdorura'),metric(r.expired,'Të skaduara'));
+  const pending=node('p',{class:'mk-info'},'Grupi aktual · '+(r.counted%120)+' / 120 pikë',node('br'),'Kavo të hapura pa fitues · '+r.waiting);
+  const status=node('p',{class:'mk-message',role:'status'});
+  const list=node('div',{class:'mk-list'}),more=node('button',{type:'button',class:'merkur-primary'},'Shfaq më shumë');
+  const details=node('details',{},node('summary',{},'Fituesit e «1 Kavo»'),list,more);
+  details.open=opened;
+  const fill=items=>{
+   for(const item of items){
+    const type={point:'Me 1 pikë',free:'Falas',bonus:'Bonus'}[item.spin_type];
+    const label={available:'Aktive',used:'E përdorur',expired:'E skaduar'}[item.status];
+    const info=node('div',{},node('strong',{},item.alias||item.full_name||'Lojtar'));
+    if(item.alias&&item.full_name&&item.alias!==item.full_name)info.append(node('small',{},item.full_name));
+    info.append(node('small',{},reportDate.format(new Date(item.spun_at)).replaceAll('/','.')+' · '+type));
+    list.append(node('div',{class:'mk-winner'},info,node('span',{},label)));
+   }
+  };
+  let cursor=r.next;
+  fill(r.winners);
+  if(!r.winners.length)list.append(node('p',{class:'mk-info'},'Ende nuk ka fitues.'));
+  more.hidden=!cursor;
+  async function loadReport(append){
+   if(disposed||version!==reportVersion||refreshButton.disabled)return;
+   refreshButton.disabled=more.disabled=true;status.textContent='Duke ngarkuar…';
+   try{
+    const page=await api('staff','kavo_report',append?{before:cursor}:{});
+    if(disposed||version!==reportVersion)return;
+    if(!append||page.won!==r.won||page.used!==r.used||page.expired!==r.expired){
+     const latest=append?await api('staff','kavo_report',{}):page;
+     if(!disposed&&version===reportVersion){state.kavo_report=latest;updateReport();}
+     return;
+    }
+    fill(page.winners);cursor=page.next;more.hidden=!cursor;status.textContent='';
+   }catch(error){
+    if(!disposed&&version===reportVersion){panel.replaceChildren(node('p',{role:'alert'},error.message),refreshButton);}
+   }finally{refreshButton.disabled=more.disabled=false;}
+  }
+  refreshButton.addEventListener('click',()=>loadReport(false));
+  more.addEventListener('click',()=>loadReport(true));
+  panel.replaceChildren(header,line,metrics,summary,pending);
+  if(r.points!==r.counted)panel.append(node('p',{role:'alert'},'Numëruesi nuk përputhet me pikët e shpenzuara. Kërkohet kontroll.'));
+  panel.append(details,status);
+ }
  function renderStaff(){
-  frame();const data=state;wrap.append(staffAwards());
+  frame();const data=state;
+  wrap.append(node('section',{class:'mk-report','aria-label':'Raporti i rrotës',hidden:''}),staffAwards());updateReport();
   if(state.rules?.turbo)wrap.append(turboPanel({node,api,badges:data.badges,data:state.rules.turbo,formatExpiry,now:()=>now()+serverOffset,onChange:value=>{state.rules.turbo=value;}}));
   wrap.append(createRulesPanel({document:doc,data:state.rules,badges:data.badges,api,onChange:next=>{state.rules=next;}}));
   wrap.append(node('div',{class:'merkur-intro'},node('span',{class:'merkur-eyebrow'},'MENAXHIMI NGA STAFI'),node('h2',{},'Distinktivet e Merkurit'),node('p',{},'Vendos emrat dhe simbolet virtuale që administratori mund të përdorë në periudhat e fitimit. Deri në 8 aktive.')));

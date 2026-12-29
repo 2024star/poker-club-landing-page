@@ -1,0 +1,20 @@
+.mk-report{background:white;border-radius:17px;border:1px solid #d7e3e4;padding:16px;margin-bottom:20px;color:#15354a}
+.mk-head,.mk-winner{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mk-head h2{font-size:21px;letter-spacing:-.4px;margin:0}
+.mk-head .merkur-text{min-height:40px;color:#12634f;font-size:14px}
+.mk-totals,.mk-states{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mk-totals>div{border-radius:12px;padding:10px 12px;background:#e7f2fa;color:#164667}
+.mk-totals>div+div{background:#e5f4ed;color:#115642}
+.mk-totals strong,.mk-states strong{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.3}
+.mk-totals span,.mk-states span,.mk-winner small,.mk-info{font-size:13px;line-height:1.4;display:block}
+.mk-info,.mk-winner small{color:#50657a;margin:5px 0 10px}
+.mk-states{grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding:12px 0 5px}
+.mk-states strong{font-size:18px}
+.mk-report details{border-top:1px solid #dbe5ea}
+.mk-report summary{font-size:15px;font-weight:700;padding-top:12px;cursor:pointer}
+.mk-winner{border-bottom:1px solid #e1eaef;padding:9px 0;overflow-wrap:anywhere;font-size:15px}
+.mk-winner span{white-space:nowrap;font-size:12px;color:#235747;background:#edf6f1;border-radius:7px;padding:4px 7px}
+.mk-winner small{margin:1px 0}
+.mk-report .merkur-primary{margin:12px auto 0;font-size:14px;width:100%}
+.mk-report [hidden],.mk-report[hidden],.mk-message:empty{display:none}
+.mk-report [role=alert]{color:#882d21;font-size:14px}
