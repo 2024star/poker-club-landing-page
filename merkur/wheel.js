@@ -346,7 +346,7 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
   const metrics=node('div',{class:'mk-totals'},metric(r.points,'Pikë të mbledhura'),metric(r.won,'Kavo të fituara'));
   const line=node('p',{class:'mk-info'},'Që nga aktivizimi i çmimit «1 Kavo»');
   const summary=node('div',{class:'mk-states'},metric(r.won-r.used-r.expired,'Aktive'),metric(r.used,'Të përdorura'),metric(r.expired,'Të skaduara'));
-  const pending=node('p',{class:'mk-info'},'Grupi aktual · '+(r.counted%120)+' / 120 pikë',node('br'),'Kavo të hapura pa fitues · '+r.waiting);
+  const pending=node('p',{class:'mk-info'},'Grupi aktual · '+(r.counted%60)+' / 60 pikë',node('br'),'Kavo të hapura pa fitues · '+r.waiting);
   const status=node('p',{class:'mk-message',role:'status'});
   const list=node('div',{class:'mk-list'}),more=node('button',{type:'button',class:'merkur-primary'},'Shfaq më shumë');
   const details=node('details',{},node('summary',{},'Fituesit e «1 Kavo»'),list,more);
