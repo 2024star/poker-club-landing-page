@@ -298,8 +298,8 @@ export function createMerkurView({document:doc=document,staff=false,api,onVerify
    }
    section.append(node('small',{},'Daljet nisin nga zero me promocionin tjetër.'));
    details.append(section);
-  }else if(!data.period&&!data.kavo_wheel)details.append(node('p',{class:'merkur-muted'},'Nuk ka promocion aktiv. Daljet për çmime nuk mblidhen.'));
-  details.append(node('p',{class:'merkur-fineprint'},'Përdor fillimisht rrotullimet falas. Çdo rrotullim shtesë kushton 1 pikë dhe nuk shtyn orarin e rrotullimit falas. Distinktivet janë simbole virtuale pa vlerë monetare.'),legend(badges));
+  }
+  details.append(legend(badges));
   layout.append(wheelBox,details);const history=personalHistory(data.history||[]);wrap.append(heading,layout,history);scheduleExpiry();
   spin.addEventListener('click',()=>play(false));
   paid.addEventListener('click',()=>play(true));
