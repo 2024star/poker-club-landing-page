@@ -46,7 +46,7 @@ function openPanel(){
  dialog.append(header,note,body);
  dialog.addEventListener('cancel',e=>{e.preventDefault();closePanel()});
  document.body.append(dialog);dialog.showModal();
- let data=null,delta=0,loading=false,tab=staff?'awards':'invites',search='',draft='',consent=false,contactConsent=false;
+ let data=null,delta=0,loading=false,tab=staff?'awards':'invites',search='',draft='',consent=false;
  const now=()=>Date.now()+delta;
  const available=a=>!a.used && Date.parse(a.expires)>now();
  let updateSlots;
@@ -69,17 +69,14 @@ function openPanel(){
   input.addEventListener('input',()=>{draft=input.value});
   const check=el('input');check.type='checkbox';check.required=true;check.checked=consent;
   check.addEventListener('change',()=>{consent=check.checked});
-  const save=el('input');save.type='checkbox';save.required=true;save.checked=contactConsent;
-  save.addEventListener('change',()=>{contactConsent=save.checked});
   const submit=el('button','mf-btn','Shto ftesën');submit.type='submit';
   const form=el('form','mf-form',el('label','mf-label','9 shifrat e fundit të telefonit',input),
-    el('label','mf-check',check,'Konfirmoj që shoku është 21+ vjeç dhe pranon ftesën.'),
-    el('label','mf-check',save,'Shoku pranon që administratori ta ruajë numrin edhe pas skadimit të ftesës.'),submit,
+    el('label','mf-check',check,'Konfirmoj që shoku është 21+ vjeç dhe pranon ftesën.'),submit,
     tiny('Njoftoje vetë shokun. Aplikacioni nuk dërgon mesazh. Kontrollo numrin para ruajtjes, sepse çdo ftesë zë një vend.'));
   form.addEventListener('submit',e=>{
    e.preventDefault();
-   if(!input.value.trim()||!check.checked||!save.checked)return;
-   request('invite',{phone:input.value.trim(),campaign:data.campaign,consent:check.checked,save_contact:save.checked});
+   if(!input.value.trim()||!check.checked)return;
+   request('invite',{phone:input.value.trim(),campaign:data.campaign,consent:true,save_contact:true});
   });
   return form;
  }
@@ -206,7 +203,7 @@ function openPanel(){
     return;
    }
    delta=Date.parse(result.server_time)-Date.now();
-   if(action==='invite'){draft='';consent=false;contactConsent=false}
+   if(action==='invite'){draft='';consent=false}
    note.textContent=({invite:'Ftesa u ruajt për 72 orë.',redeem:'Përdorimi u konfirmua.',start:'Promocioni u hap.',stop:'Ftesat e reja u mbyllën.'})[action]||'';
    const changed=!data||JSON.stringify({...data,server_time:null})!==JSON.stringify({...result,server_time:null});
    data=result;
