@@ -1,4 +1,4 @@
-import {createHistoryList,createShiftPointsView} from './shift-points.js?v=5';
+import {createHistoryList,createShiftPointsView} from './shift-points.js?v=6';
 const SYMBOLS={star:'⭐',crown:'👑',heart:'💛',sparkles:'✨',sun:'☀️',moon:'🌙',diamond:'💎',clap:'👏'};
 export function createMerkurWinnersView({document:doc=document,load,getOwner,now=()=>Date.now(),scores=false}){
  const make=(tag,cls,text)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};

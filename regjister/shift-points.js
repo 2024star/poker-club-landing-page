@@ -11,7 +11,9 @@ export function createShiftPointsView({document:doc=document,load,getOwner,now=(
    const list=make('ul','player-shift-points-list');
    for(const item of items){
     const row=make('li','player-shift-points-row'),info=make('div','player-shift-points-info'),value=make('div','player-shift-points-value');
-    info.append(make('strong','player-shift-points-nickname',item.alias),make('span','',item.note||'Ndryshim pikësh'));if(item.table_name)info.append(make('small','',item.table_name));
+    const automatic=item.source==='seat'||/^Qëndrimi në lojë · ora \d+$/.test(item.note);
+    info.append(make('strong','player-shift-points-nickname',item.alias),make('span','',automatic?'auto-pike':item.note||'Ndryshim pikësh'));
+    if(!automatic&&item.table_name)info.append(make('small','',item.table_name));
     const amount=Number(item.amount),formatted=(amount>0?'+':amount<0?'−':'')+number.format(Math.abs(amount));
     value.append(make('strong',amount<0?'negative':amount>0?'positive':'',formatted+' pikë'));
     const time=make('time','',date.format(new Date(item.created_at)));time.dateTime=item.created_at;value.append(time);row.append(info,value);list.append(row);
